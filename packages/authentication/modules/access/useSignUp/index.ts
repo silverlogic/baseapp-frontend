@@ -11,6 +11,12 @@ import { type SubmitHandler, useForm } from 'react-hook-form'
 import type { RegisterRequest } from '../../../types/auth'
 import { getActiveAuthModule } from '../../auth-strategy/factory'
 import type { AuthError, AuthResult } from '../../auth-strategy/types'
+import { useCurrentProfile } from '../../profile'
+import { setProfileExpoStorage } from '../../profile/utils'
+import {
+  resolveProfileFromAuthResult,
+  writeSessionFromAuthResult,
+} from '../useLogin/login-success-handler'
 import {
   DEFAULT_INITIAL_VALUES,
   DEFAULT_VALIDATION_SCHEMA,
@@ -25,6 +31,7 @@ const useSignUp = <TRegisterRequest extends RegisterRequest>({
   useNameField = false,
 }: UseSignUpOptions<TRegisterRequest> = {}) => {
   const strategy = useMemo(() => getActiveAuthModule().strategy, [])
+  const { setCurrentProfile } = useCurrentProfile()
 
   const form = useForm({
     // @ts-ignore TODO: DeepPartial type error will be fixed on v8
@@ -52,7 +59,14 @@ const useSignUp = <TRegisterRequest extends RegisterRequest>({
         setFormApiErrors(form, errorWithFieldErrors)
       }
     },
-    onSuccess: (result, variables, context) => {
+    onSuccess: async (result, variables, context) => {
+      // Sign-up that returns a session logs the user in: persist it like a login does.
+      await writeSessionFromAuthResult(result)
+      const profile = resolveProfileFromAuthResult(result)
+      if (profile) {
+        setCurrentProfile(profile)
+        await setProfileExpoStorage(profile)
+      }
       options?.onSuccess?.(result, variables, context)
     },
   })

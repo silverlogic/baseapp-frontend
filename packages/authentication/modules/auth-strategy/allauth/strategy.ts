@@ -12,7 +12,7 @@ import type {
 } from '../../../types/auth'
 import { mapAllAuthErrorsToFields, parseAllAuthErrorPayload } from '../../access/allauth/utils'
 import { BaseAuthStrategy } from '../base/base-auth-strategy'
-import type { AuthError, AuthResult } from '../types'
+import type { AuthError, AuthResult, SessionMaterial } from '../types'
 import { ALLAUTH_STRATEGY_ID } from './constants'
 import { mapLoginResponse, mapSignUpResponse } from './utils'
 
@@ -45,9 +45,14 @@ export class AllauthStrategy extends BaseAuthStrategy {
     }
   }
 
-  async logout(): Promise<void> {
+  async logout(session?: Pick<SessionMaterial, 'accessToken' | 'sessionToken'>): Promise<void> {
     try {
-      await AllAuthApi.logout()
+      // The session endpoint is exempt from automatic token injection, so the tokens identifying
+      // the session must be sent explicitly or allauth has nothing to end.
+      await AllAuthApi.logout({
+        sessionToken: session?.sessionToken,
+        accessToken: session?.accessToken,
+      })
     } catch (error) {
       this.throwAuthError(error)
     }

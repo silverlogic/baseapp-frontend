@@ -291,6 +291,32 @@ describe('AllauthStrategy — contract', () => {
       expect(result.kind).toBe('success')
     })
 
+    it('returns the session when sign-up logs the user in', async () => {
+      const signUpResponse = {
+        status: 200,
+        data: { user: { id: 2, email: 'new@example.com' } },
+        meta: {
+          isAuthenticated: true,
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+          sessionToken: 'session-token',
+        },
+      }
+      mockedAllAuthApi.register.mockResolvedValue(signUpResponse as any)
+
+      const result = await strategy.signUp({
+        email: 'new@example.com',
+        password: 'securePass1', // NOSONAR
+      })
+
+      expect(result.kind).toBe('success')
+      expect(result.kind === 'success' && result.session).toMatchObject({
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        sessionToken: 'session-token',
+      })
+    })
+
     it('maps allauth errors to canonical AuthError', async () => {
       const apiError = buildAllAuthErrorPayload([
         { message: 'Email already exists.', param: 'email' },
@@ -316,6 +342,17 @@ describe('AllauthStrategy — contract', () => {
       await strategy.logout()
 
       expect(mockedAllAuthApi.logout).toHaveBeenCalledTimes(1)
+    })
+
+    it('sends the stored session and access tokens so the server session ends', async () => {
+      mockedAllAuthApi.logout.mockResolvedValue(undefined)
+
+      await strategy.logout({ accessToken: 'access-token', sessionToken: 'session-token' })
+
+      expect(mockedAllAuthApi.logout).toHaveBeenCalledWith({
+        accessToken: 'access-token',
+        sessionToken: 'session-token',
+      })
     })
 
     it('maps logout errors to canonical AuthError', async () => {

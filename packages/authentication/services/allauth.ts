@@ -33,15 +33,15 @@ export default class AllAuthApi {
     })
   }
 
-  static logout(sessionToken?: string): Promise<void> {
-    return baseAppFetch(`/_allauth/app/v1/auth/session`, {
-      method: 'DELETE',
-      ...(sessionToken && {
-        headers: {
-          'X-Session-Token': sessionToken,
-        },
-      }),
-    })
+  static logout({
+    sessionToken,
+    accessToken,
+  }: { sessionToken?: string | null; accessToken?: string | null } = {}): Promise<void> {
+    const headers: Record<string, string> = {}
+    if (sessionToken) headers['X-Session-Token'] = sessionToken
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+
+    return baseAppFetch(`/_allauth/app/v1/auth/session`, { method: 'DELETE', headers })
   }
 
   static recoverPassword({ email }: ForgotPasswordRequest): Promise<void> {

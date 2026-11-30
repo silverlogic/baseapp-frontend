@@ -70,7 +70,8 @@ export interface AuthStrategy {
   login(input: LoginRequest): Promise<AuthResult>
   signUp(input: RegisterRequest): Promise<AuthResult>
   preAuthenticate?(token: string, options?: ResolveApiUrlOptions): Promise<JWTResponse>
-  logout(): Promise<void>
+  /** Ends the server session; `session` is the stored material to authenticate the call with. */
+  logout(session?: Pick<SessionMaterial, 'accessToken' | 'sessionToken'>): Promise<void>
   recoverPassword(input: ForgotPasswordRequest): Promise<void>
   resetPassword(input: ResetPasswordRequest): Promise<void>
   changePassword(input: ChangePasswordRequest): Promise<void>
