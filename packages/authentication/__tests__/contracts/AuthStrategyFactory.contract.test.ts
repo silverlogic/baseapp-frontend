@@ -61,4 +61,12 @@ describe('getActiveAuthModule — contract', () => {
 
     expect(activeModule.strategy.id).toBe('allauth')
   })
+
+  it('falls back to the default strategy when the env value is empty', () => {
+    process.env.NEXT_PUBLIC_AUTH_STRATEGY = ''
+
+    const activeModule = getActiveAuthModule()
+
+    expect(activeModule.strategy.id).toBe('allauth')
+  })
 })
