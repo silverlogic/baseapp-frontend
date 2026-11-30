@@ -3,8 +3,7 @@ import { FC, useCallback, useRef, useState } from 'react'
 import { useCurrentProfile } from '@baseapp-frontend/authentication'
 import {
   useArchiveChatRoomMutation,
-  useCheckIsAdmin,
-  useNameAndAvatar,
+  useTitleAndImage,
   useUnreadChatMutation,
 } from '@baseapp-frontend/components/messages/common'
 import { AvatarWithPlaceholder } from '@baseapp-frontend/design-system/components/native/avatars'
@@ -12,18 +11,19 @@ import { Badge } from '@baseapp-frontend/design-system/components/native/badges'
 import { Text } from '@baseapp-frontend/design-system/components/native/typographies'
 import { View } from '@baseapp-frontend/design-system/components/native/views'
 import { useTheme } from '@baseapp-frontend/design-system/providers/native'
-import { formatRelativeTime } from '@baseapp-frontend/utils'
+import { formatDateWithDiffNow } from '@baseapp-frontend/utils'
 
 import { type BottomSheetModal } from '@gorhom/bottom-sheet'
-import { useRouter } from 'expo-router'
+import { type Href, useRouter } from 'expo-router'
+import { useIntl } from 'react-intl'
 import { Pressable } from 'react-native'
 import { useFragment } from 'react-relay'
 
 import { LastMessageFragment$key } from '../../../../../../__generated__/LastMessageFragment.graphql'
-import { MembersListFragment$data } from '../../../../../../__generated__/MembersListFragment.graphql'
 import { RoomTitleFragment$key } from '../../../../../../__generated__/RoomTitleFragment.graphql'
 import { TitleFragment$key } from '../../../../../../__generated__/TitleFragment.graphql'
 import { UnreadMessagesCountFragment$key } from '../../../../../../__generated__/UnreadMessagesCountFragment.graphql'
+import { getProfilePath } from '../../../../../__shared__/common'
 import { LastMessageFragment } from '../../../../common/graphql/fragments/LastMessage'
 import { RoomTitleFragment } from '../../../../common/graphql/fragments/RoomTitle'
 import { TitleFragment } from '../../../../common/graphql/fragments/Title'
@@ -34,11 +34,11 @@ import { createStyles } from './styles'
 import { ChatCardComponentProps } from './type'
 
 const ChatCardComponent: FC<ChatCardComponentProps> = ({ roomRef, isArchived }) => {
+  const intl = useIntl()
   const theme = useTheme()
   const styles = createStyles(theme)
   const router = useRouter()
   const [openConfirmLeaveGroupDialog, setOpenConfirmLeaveGroupDialog] = useState(false)
-  const roomId = useFragment(TitleFragment, roomRef)?.id
   const bottomDrawerRef = useRef<BottomSheetModal | undefined>(undefined)
   const [commit, isMutationInFlight] = useArchiveChatRoomMutation()
   const { currentProfile } = useCurrentProfile()
@@ -48,21 +48,23 @@ const ChatCardComponent: FC<ChatCardComponentProps> = ({ roomRef, isArchived }) 
     LastMessageFragment,
     roomRef as unknown as LastMessageFragment$key,
   )
-  const headerFragment = useFragment<TitleFragment$key>(
+
+  const titleFragment = useFragment<TitleFragment$key>(
     TitleFragment,
     roomRef as unknown as TitleFragment$key,
   )
+  const roomId = titleFragment?.id
   const unreadMessagesCountFragment = useFragment<UnreadMessagesCountFragment$key>(
     UnreadMessagesCountFragment,
     roomRef as unknown as UnreadMessagesCountFragment$key,
   )
 
-  const isGroup = !!headerFragment?.isGroup
-  const { title, avatar } = useNameAndAvatar(headerFragment)
+  const isGroup = !!titleFragment?.isGroup
+  const { title, image } = useTitleAndImage(titleFragment)
   const { lastMessageTime } = lastMessageFragment
 
-  const { participants } = useFragment<RoomTitleFragment$key>(RoomTitleFragment, headerFragment)
-  const { isSoleAdmin } = useCheckIsAdmin(participants as MembersListFragment$data['participants'])
+  const roomTitleFragment = useFragment<RoomTitleFragment$key>(RoomTitleFragment, titleFragment)
+  const isSoleAdmin = roomTitleFragment?.isSoleAdmin
 
   const lastMessage = lastMessageFragment.lastMessage?.content
   const hasUnreadMessages =
@@ -112,11 +114,15 @@ const ChatCardComponent: FC<ChatCardComponentProps> = ({ roomRef, isArchived }) 
       router.push(`/group-details/${roomId}`)
       return
     }
-    console.log('Not implemented yet.')
+    router.push(`/single-chat-details/${roomId}`)
   }
   const handleGoToProfile = () => {
     bottomDrawerRef.current?.close()
-    console.log('Not implemented yet.')
+    const profilePath = getProfilePath(
+      roomTitleFragment?.otherParticipant?.profile?.urlPath?.path,
+      roomTitleFragment?.otherParticipant?.profile?.id,
+    )
+    if (profilePath) router.push(profilePath as Href)
   }
   const handleDeleteChat = () => {
     bottomDrawerRef.current?.close()
@@ -134,7 +140,7 @@ const ChatCardComponent: FC<ChatCardComponentProps> = ({ roomRef, isArchived }) 
       onLongPress={onChatCardLongPress}
     >
       <View style={styles.profileCard}>
-        <AvatarWithPlaceholder imgSource={avatar} size={48} />
+        <AvatarWithPlaceholder imgSource={image ?? undefined} size={48} />
         <View style={styles.profileInfo}>
           <Text variant="subtitle1">{title}</Text>
           {lastMessage && lastMessageTime ? (
@@ -145,7 +151,7 @@ const ChatCardComponent: FC<ChatCardComponentProps> = ({ roomRef, isArchived }) 
                 numberOfLines={1}
                 ellipsizeMode="tail"
               >
-                {formatRelativeTime(lastMessageTime)} • {lastMessage}
+                {formatDateWithDiffNow(lastMessageTime, { intl })} • {lastMessage}
               </Text>
             </View>
           ) : null}
@@ -175,7 +181,7 @@ const ChatCardComponent: FC<ChatCardComponentProps> = ({ roomRef, isArchived }) 
           profileId={currentProfile?.id}
           roomId={roomId}
           removingParticipantId={currentProfile?.id}
-          isSoleAdmin={isSoleAdmin}
+          isSoleAdmin={isSoleAdmin ?? false}
         />
       )}
     </Pressable>

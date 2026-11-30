@@ -1,6 +1,5 @@
-import { FC } from 'react'
+import { FC, useState } from 'react'
 
-import { useCurrentProfile } from '@baseapp-frontend/authentication'
 import { CircledAvatar } from '@baseapp-frontend/design-system/components/web/avatars'
 import { IconButton } from '@baseapp-frontend/design-system/components/web/buttons'
 import {
@@ -10,11 +9,12 @@ import {
 import { TypographyWithEllipsis } from '@baseapp-frontend/design-system/components/web/typographies'
 
 import { Box, Divider, Typography } from '@mui/material'
-import { useFragment } from 'react-relay'
+import { FormattedMessage, useIntl } from 'react-intl'
 
-import { ProfileSummaryFragment$key } from '../../../../../__generated__/ProfileSummaryFragment.graphql'
 import { formatHandle } from '../../../../__shared__/common/utils'
-import { ProfileSummaryFragment } from '../../../common/graphql/fragments/ProfileSummary'
+import { useSingleChatDetails } from '../../../common'
+import AddContactToGroupDialog from '../../AddContactToGroupDialog'
+import { SHARED_MESSAGES } from '../../__shared__/constants'
 import {
   ButtonContainer,
   HeaderContainer,
@@ -25,39 +25,24 @@ import {
 import { BodyProps } from './types'
 
 const Body: FC<BodyProps> = ({ avatarSize = 144, chatRoomRef }) => {
-  const { currentProfile } = useCurrentProfile()
-  const profileSummary = useFragment<ProfileSummaryFragment$key>(
-    ProfileSummaryFragment,
-    chatRoomRef,
-  )
-  const getroomNameAndAvatar = () => {
-    const details = profileSummary?.participants?.edges?.map((edge) => {
-      const profileId = edge?.node?.profile?.id
-      if (!profileId) return null
-      if (edge?.node?.profile?.id !== currentProfile?.id) {
-        return {
-          name: edge?.node?.profile?.name,
-          avatar: edge?.node?.profile?.image?.url,
-          username: edge?.node?.profile?.urlPath?.path,
-          biography: edge?.node?.profile?.biography,
-          id: edge?.node?.profile?.id,
-        }
-      }
-      return null
-    })
-    return details?.find((detail) => detail !== null)
-  }
+  const intl = useIntl()
+  const { title, image, username, biography, id, isDeletedUser } = useSingleChatDetails(chatRoomRef)
+  const [isAddToGroupOpen, setIsAddToGroupOpen] = useState(false)
 
-  const { name, avatar, username, biography, id } = getroomNameAndAvatar() || {}
   const profilePath = username ?? (id ? `/profile/${id}` : undefined)
 
   return (
     <Box sx={{ display: 'grid', gridTemplateRows: 'auto 1fr' }}>
       <HeaderContainer>
-        <CircledAvatar src={avatar} width={avatarSize} height={avatarSize} hasError={false} />
+        <CircledAvatar
+          src={image ?? undefined}
+          width={avatarSize}
+          height={avatarSize}
+          hasError={false}
+        />
         <TitleContainer>
           <TypographyWithEllipsis variant="subtitle1" color="text.primary">
-            {name}
+            {isDeletedUser ? intl.formatMessage(SHARED_MESSAGES.deletedUser) : title}
           </TypographyWithEllipsis>
           {username && (
             <TypographyWithEllipsis variant="body2" color="text.secondary">
@@ -70,30 +55,51 @@ const Body: FC<BodyProps> = ({ avatarSize = 144, chatRoomRef }) => {
         <ButtonContainer>
           <IconButton
             size="small"
-            aria-label="go to profile"
+            aria-label={intl.formatMessage({
+              id: 'messages.profileSummary.goToProfileAriaLabel',
+              defaultMessage: 'go to profile',
+            })}
             onClick={() => window.open(profilePath, '_blank', 'noopener,noreferrer')}
             disabled={!profilePath}
           >
             <ProfileNoCircleIcon sx={{ fontSize: '18px' }} />
             <Typography variant="subtitle2" color="text.primary">
-              Go to profile
+              <FormattedMessage
+                id="messages.profileSummary.goToProfile"
+                defaultMessage="Go to profile"
+              />
             </Typography>
           </IconButton>
 
           <IconButton
             size="small"
-            aria-label="add contact to a group"
+            aria-label={intl.formatMessage({
+              id: 'messages.profileSummary.addToGroupAriaLabel',
+              defaultMessage: 'add contact to a group',
+            })}
             sx={{ maxWidth: 'fit-content', gap: '8px' }}
+            onClick={() => setIsAddToGroupOpen(true)}
+            disabled={!id}
           >
             <NewGroupIcon sx={{ fontSize: '18px', color: 'text.primary' }} />
             <Typography variant="subtitle2" color="text.primary">
-              Add contact to a group
+              <FormattedMessage
+                id="messages.profileSummary.addToGroup"
+                defaultMessage="Add contact to a group"
+              />
             </Typography>
           </IconButton>
         </ButtonContainer>
+        {id && (
+          <AddContactToGroupDialog
+            contactProfileId={id}
+            open={isAddToGroupOpen}
+            onClose={() => setIsAddToGroupOpen(false)}
+          />
+        )}
         <Subheader>
           <Typography variant="subtitle2" color="text.primary">
-            About
+            <FormattedMessage id="messages.profileSummary.about" defaultMessage="About" />
           </Typography>
         </Subheader>
         <Divider />

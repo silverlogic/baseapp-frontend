@@ -17,15 +17,15 @@ interface UseCurrentUserReturn<TUser> extends Omit<UseQueryResult<TUser, unknown
   user?: TUser | null
 }
 
-const useSessionMock = jest.fn()
-const useQueryClientMock = jest.fn()
+const useSessionMock = vi.fn()
+const useQueryClientMock = vi.fn()
 
-jest.mock('../../useSession', () => ({
+vi.mock('../../useSession', async () => ({
   useSession: (...args: unknown[]) => useSessionMock(...args),
 }))
 
-jest.mock('@tanstack/react-query', () => ({
-  ...jest.requireActual('@tanstack/react-query'),
+vi.mock('@tanstack/react-query', async () => ({
+  ...(await vi.importActual('@tanstack/react-query')),
   useQueryClient: () => useQueryClientMock(),
 }))
 
@@ -40,8 +40,8 @@ describe('useCurrentUser', () => {
   })
 
   afterEach(() => {
-    ;(globalThis.fetch as jest.Mock).mockClear()
-    jest.clearAllMocks()
+    ;(globalThis.fetch as Mock).mockClear()
+    vi.clearAllMocks()
   })
 
   it(`should call the user's endpoint and prefer the latest backend user data`, async () => {
@@ -52,7 +52,7 @@ describe('useCurrentUser', () => {
       },
       isAuthenticated: true,
     })
-    useQueryClientMock.mockReturnValue({ resetQueries: jest.fn() })
+    useQueryClientMock.mockReturnValue({ resetQueries: vi.fn() })
 
     mockFetch('/users/me', {
       method: 'GET',
@@ -68,7 +68,7 @@ describe('useCurrentUser', () => {
   })
 
   it('should reset the current-user query on 401', async () => {
-    const resetQueriesMock = jest.fn()
+    const resetQueriesMock = vi.fn()
 
     useSessionMock.mockReturnValue({
       user: {

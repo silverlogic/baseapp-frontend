@@ -4,7 +4,7 @@ import { FC, Suspense } from 'react'
 
 import { LoadingState } from '@baseapp-frontend/design-system/components/web/displays'
 
-import { Box } from '@mui/material'
+import { FormattedMessage } from 'react-intl'
 import { useLazyLoadQuery } from 'react-relay'
 
 import { ChatRoomQuery as ChatRoomQueryType } from '../../../../__generated__/ChatRoomQuery.graphql'
@@ -38,7 +38,11 @@ const ChatRoom: FC<ChatRoomProps> = ({
 
   // TODO: handle error for chatRoom
   if (!chatRoom) {
-    return <div>Chat room not found</div>
+    return (
+      <div>
+        <FormattedMessage id="messages.chatRoom.notFound" defaultMessage="Chat room not found" />
+      </div>
+    )
   }
 
   return (
@@ -53,9 +57,8 @@ const ChatRoom: FC<ChatRoomProps> = ({
       />
       <ChatBodyContainer>
         <MessagesList roomRef={chatRoom} {...MessagesListProps} />
-        <Box paddingRight={2}>
-          <SendMessage roomId={roomId} {...SendMessageProps} />
-        </Box>
+        {/* keyed by room so each conversation loads its own saved draft instead of the previous room's text */}
+        <SendMessage key={roomId} roomId={roomId} {...SendMessageProps} />
       </ChatBodyContainer>
     </ChatRoomContainer>
   )

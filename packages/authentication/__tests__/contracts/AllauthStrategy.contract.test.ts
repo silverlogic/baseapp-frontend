@@ -5,11 +5,11 @@ import AllAuthApi from '../../services/allauth'
 import AuthApi from '../../services/auth'
 import type { AllAuthLoginResponse, AllAuthResponse } from '../../types/allauth'
 
-jest.mock('../../services/allauth')
-jest.mock('../../services/auth')
+vi.mock('../../services/allauth')
+vi.mock('../../services/auth')
 
-const mockedAllAuthApi = jest.mocked(AllAuthApi)
-const mockedAuthApi = jest.mocked(AuthApi)
+const mockedAllAuthApi = vi.mocked(AllAuthApi)
+const mockedAuthApi = vi.mocked(AuthApi)
 
 function buildLoginResponse(overrides: Partial<AllAuthLoginResponse> = {}): AllAuthLoginResponse {
   return {
@@ -40,7 +40,7 @@ describe('AllauthStrategy — contract', () => {
   const strategy = createAllauthStrategy()
 
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('identity', () => {
@@ -230,7 +230,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.login({ email: '', password: '' })
-        fail('Expected an error to be thrown')
+        expect.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('validation_error')
@@ -251,7 +251,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.login({ email: 'test@example.com', password: 'wrong' }) // NOSONAR
-        fail('Expected an error to be thrown')
+        expect.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('invalid_credentials')
@@ -264,7 +264,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.login({ email: 'a@b.com', password: 'x' })
-        fail('Expected an error to be thrown')
+        expect.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('unknown_error')
@@ -297,7 +297,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.signUp({ email: 'dup@example.com', password: 'pass' }) // NOSONAR
-        fail('Expected an error to be thrown')
+        expect.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.fieldErrors).toEqual({
@@ -321,7 +321,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.logout()
-        fail('Expected an error to be thrown')
+        expect.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('unknown_error')
@@ -346,7 +346,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.recoverPassword({ email: 'nope@example.com' })
-        fail('Expected an error to be thrown')
+        expect.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.fieldErrors).toEqual({
@@ -374,7 +374,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.resetPassword({ newPassword: 'x', token: 'bad' })
-        fail('Expected an error to be thrown')
+        expect.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.fieldErrors).toEqual({
@@ -423,7 +423,7 @@ describe('AllauthStrategy — contract', () => {
           currentPassword: 'old', // NOSONAR
           newPassword: 'new', // NOSONAR
         })
-        fail('Expected an error to be thrown')
+        expect.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('unknown_error')

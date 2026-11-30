@@ -9,9 +9,9 @@ import { withAuthenticationTestProviders } from '../../../tests/utils'
 import useSignUp from '../index'
 import request from './fixtures/request.json'
 
-const mockSignUp = jest.fn()
+const mockSignUp = vi.fn()
 
-jest.mock('../../../auth-strategy/factory', () => ({
+vi.mock('../../../auth-strategy/factory', async () => ({
   getActiveAuthModule: () => ({
     strategy: {
       signUp: mockSignUp,

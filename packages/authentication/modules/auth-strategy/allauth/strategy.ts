@@ -1,3 +1,5 @@
+import type { ResolveApiUrlOptions } from '@baseapp-frontend/utils/functions/api/resolveApiUrl/types'
+
 import AllAuthApi from '../../../services/allauth'
 import AuthApi from '../../../services/auth'
 import type { AllAuthSignupResponse } from '../../../types/allauth'
@@ -35,9 +37,9 @@ export class AllauthStrategy extends BaseAuthStrategy {
     }
   }
 
-  override async preAuthenticate(token: string) {
+  override async preAuthenticate(token: string, options: ResolveApiUrlOptions = {}) {
     try {
-      return await AuthApi.preAuthenticate(token)
+      return await AuthApi.preAuthenticate(token, options)
     } catch (error) {
       return this.throwAuthError(error)
     }

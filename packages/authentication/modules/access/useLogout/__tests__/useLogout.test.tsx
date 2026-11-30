@@ -5,21 +5,21 @@ import { USER_API_KEY } from '../../../../services/user'
 import { withAuthenticationTestProviders } from '../../../tests/utils'
 import useLogout from '../index'
 
-const mockStrategyLogout = jest.fn().mockResolvedValue(undefined)
-const mockClear = jest.fn().mockResolvedValue(undefined)
-const mockResetQueries = jest.fn()
-jest.mock('@tanstack/react-query', () => ({
-  ...jest.requireActual('@tanstack/react-query'),
+const mockStrategyLogout = vi.fn().mockResolvedValue(undefined)
+const mockClear = vi.fn().mockResolvedValue(undefined)
+const mockResetQueries = vi.fn()
+vi.mock('@tanstack/react-query', async () => ({
+  ...(await vi.importActual('@tanstack/react-query')),
   useQueryClient: () => ({
     resetQueries: mockResetQueries,
   }),
 }))
-jest.mock('../../../../session/client', () => ({
+vi.mock('../../../../session/client', async () => ({
   getSessionService: () => ({
     clear: mockClear,
   }),
 }))
-jest.mock('../../../auth-strategy/factory', () => ({
+vi.mock('../../../auth-strategy/factory', async () => ({
   getActiveAuthModule: () => ({
     strategy: { logout: mockStrategyLogout },
   }),
@@ -27,7 +27,7 @@ jest.mock('../../../auth-strategy/factory', () => ({
 
 describe('useLogout hook', () => {
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('should call strategy logout and clear session', async () => {
@@ -52,7 +52,7 @@ describe('useLogout hook', () => {
   })
 
   test('should call the onLogout callback if provided', async () => {
-    const mockOnLogout = jest.fn()
+    const mockOnLogout = vi.fn()
     const { result } = renderHook(() => useLogout({ onLogout: mockOnLogout }), {
       wrapper: withAuthenticationTestProviders(ComponentWithProviders),
     })

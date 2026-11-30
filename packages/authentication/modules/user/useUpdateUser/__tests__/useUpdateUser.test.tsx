@@ -10,10 +10,10 @@ import type { User } from '../../../../types/user'
 import { withAuthenticationTestProviders } from '../../../tests/utils'
 import request from './fixtures/request.json'
 
-const useQueryClientMock = jest.fn()
+const useQueryClientMock = vi.fn()
 
-jest.mock('@tanstack/react-query', () => ({
-  ...jest.requireActual('@tanstack/react-query'),
+vi.mock('@tanstack/react-query', async () => ({
+  ...(await vi.importActual('@tanstack/react-query')),
   useQueryClient: () => useQueryClientMock(),
 }))
 
@@ -24,16 +24,16 @@ interface UseUpdateUserReturn<TUser> extends Omit<UseMutationResult<TUser, unkno
 // TODO: BA-1308: improve tests
 describe('useUpdateUser', () => {
   beforeAll(async () => {
-    jest.useFakeTimers().setSystemTime(new Date(2020, 9, 1, 7))
+    vi.useFakeTimers().setSystemTime(new Date(2020, 9, 1, 7))
   })
 
   it('should run custom onSettled on 401', async () => {
-    const invalidateQueriesMock = jest.fn()
+    const invalidateQueriesMock = vi.fn()
     useQueryClientMock.mockReturnValue({
       invalidateQueries: invalidateQueriesMock,
     })
-    const refreshMock = jest.fn()
-    jest.spyOn(sessionClient, 'getSessionService').mockReturnValue({
+    const refreshMock = vi.fn()
+    vi.spyOn(sessionClient, 'getSessionService').mockReturnValue({
       read: () => ({ refreshToken: 'refresh-token' }),
       refresh: refreshMock,
     } as any)

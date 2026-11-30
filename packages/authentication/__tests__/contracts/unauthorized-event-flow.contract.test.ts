@@ -21,7 +21,7 @@ import type {
 
 describe('Unauthorized event flow — contract', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('event shape', () => {

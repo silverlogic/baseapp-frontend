@@ -1,6 +1,7 @@
 import { FC, useEffect, useState } from 'react'
 
 import { CloseRounded as CloseRoundedIcon } from '@mui/icons-material'
+import { useIntl } from 'react-intl'
 
 import { FileWrapper, RemoveFileButton } from '../styled'
 import { DropzonePreviewProps } from '../types'
@@ -11,6 +12,7 @@ const DropzonePreview: FC<DropzonePreviewProps> = ({
   handleRemoveFile,
   onFileClick,
 }) => {
+  const intl = useIntl()
   const [objectUrl, setObjectUrl] = useState<string | undefined>(undefined)
 
   useEffect(() => {
@@ -26,10 +28,24 @@ const DropzonePreview: FC<DropzonePreviewProps> = ({
 
   return (
     <FileWrapper isMini={isMini}>
-      <button style={{ height: '100%' }} type="button" onClick={() => onFileClick?.(file)}>
+      <button
+        style={{ height: '100%' }}
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation()
+          onFileClick?.(file)
+        }}
+      >
         <img
           src={imageUrl}
-          alt={typeof file !== 'string' ? (file as File).name : undefined}
+          alt={
+            typeof file !== 'string'
+              ? (file as File).name
+              : intl.formatMessage({
+                  id: 'designSystem.dropzone.preview.imageAlt',
+                  defaultMessage: 'preview',
+                })
+          }
           width={isMini ? 72 : undefined}
           height={isMini ? 72 : undefined}
           style={
@@ -40,7 +56,17 @@ const DropzonePreview: FC<DropzonePreviewProps> = ({
         />
       </button>
 
-      <RemoveFileButton aria-label="Remove file" onClick={handleRemoveFile}>
+      <RemoveFileButton
+        type="button"
+        aria-label={intl.formatMessage({
+          id: 'designSystem.dropzone.preview.removeFile',
+          defaultMessage: 'Remove file',
+        })}
+        onClick={(event) => {
+          event.stopPropagation()
+          handleRemoveFile()
+        }}
+      >
         <CloseRoundedIcon sx={{ color: 'white', width: '20px', height: '20px' }} />
       </RemoveFileButton>
     </FileWrapper>

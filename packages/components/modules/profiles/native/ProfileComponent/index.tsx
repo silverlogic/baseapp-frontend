@@ -3,10 +3,11 @@ import React from 'react'
 import { Button } from '@baseapp-frontend/design-system/components/native/buttons'
 import { EditIcon, ShareIcon } from '@baseapp-frontend/design-system/components/native/icons'
 import { Text } from '@baseapp-frontend/design-system/components/native/typographies'
-import { PageViewWithHeader, View } from '@baseapp-frontend/design-system/components/native/views'
+import { ScrollView, View } from '@baseapp-frontend/design-system/components/native/views'
 import { useTheme } from '@baseapp-frontend/design-system/providers/native'
 
 import { useRouter } from 'expo-router'
+import { FormattedMessage } from 'react-intl'
 import { Image } from 'react-native'
 import { useFragment } from 'react-relay'
 
@@ -21,10 +22,17 @@ const ProfileComponent = ({ profile: profileRef }: ProfileComponentProps) => {
   const router = useRouter()
 
   return (
-    <PageViewWithHeader style={styles.container}>
+    <ScrollView
+      avoidKeyboard={false}
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+    >
       <View style={styles.headerContainer}>
-        <Image source={{ uri: profile?.bannerImage?.url }} style={styles.bannerImage} />
-        <Image source={{ uri: profile?.image?.url }} style={styles.profileImage} />
+        <Image
+          source={{ uri: profile?.bannerImage ?? undefined }}
+          style={styles.bannerImage ?? undefined}
+        />
+        <Image source={{ uri: profile?.image ?? undefined }} style={styles.profileImage} />
       </View>
 
       <View style={styles.infoContainer}>
@@ -42,7 +50,7 @@ const ProfileComponent = ({ profile: profileRef }: ProfileComponentProps) => {
               {profile?.followersCount}
             </Text>
             <Text variant="body2" color="low">
-              Followers
+              <FormattedMessage id="profiles.profile.followers" defaultMessage="Followers" />
             </Text>
           </View>
           <View style={[styles.statContainer, styles.leftBorder]}>
@@ -50,7 +58,7 @@ const ProfileComponent = ({ profile: profileRef }: ProfileComponentProps) => {
               {profile?.followingCount}
             </Text>
             <Text variant="body2" color="low">
-              Following
+              <FormattedMessage id="profiles.profile.following" defaultMessage="Following" />
             </Text>
           </View>
         </View>
@@ -70,7 +78,7 @@ const ProfileComponent = ({ profile: profileRef }: ProfileComponentProps) => {
               router.push('/profile-settings')
             }}
           >
-            Edit Profile
+            <FormattedMessage id="profiles.profile.editProfile" defaultMessage="Edit Profile" />
           </Button>
           <Button
             size="medium"
@@ -80,11 +88,11 @@ const ProfileComponent = ({ profile: profileRef }: ProfileComponentProps) => {
             style={styles.button}
             contentStyle={styles.buttonContent}
           >
-            Share profile
+            <FormattedMessage id="profiles.profile.shareProfile" defaultMessage="Share profile" />
           </Button>
         </View>
       </View>
-    </PageViewWithHeader>
+    </ScrollView>
   )
 }
 

@@ -5,9 +5,11 @@ import { FileUploadButton } from '@baseapp-frontend/design-system/components/web
 import { TextField } from '@baseapp-frontend/design-system/components/web/inputs'
 
 import { Box, Button, Typography, useTheme } from '@mui/material'
+import { FormattedMessage, useIntl } from 'react-intl'
 
+import { SHARED_MESSAGES } from '../constants'
 import { DEFAULT_IMAGE_FORMATS, DEFAULT_IMAGE_MAX_SIZE } from './constants'
-import { UploadImageContainer } from './styled'
+import { ErrorContainer, UploadImageContainer } from './styled'
 import { EditGroupTitleAndImageProps } from './types'
 import { getImageUrl } from './utils'
 
@@ -16,6 +18,7 @@ const EditGroupTitleAndImage: FC<EditGroupTitleAndImageProps> = ({
   FORM_VALUE,
   isMutationInFlight,
 }) => {
+  const intl = useIntl()
   const { control, setValue, watch, getFieldState, clearErrors, trigger } = form
 
   const handleRemoveImage = () => {
@@ -43,20 +46,30 @@ const EditGroupTitleAndImage: FC<EditGroupTitleAndImageProps> = ({
       <UploadImageContainer>
         <CircledAvatar src={imageUrl} width={144} height={144} hasError={!!imageError} />
         {imageError && (
-          <div className="text-center">
+          <ErrorContainer>
             <Typography color="error.main" variant="caption">
               {imageError.message}
             </Typography>
-          </div>
+          </ErrorContainer>
         )}
         <FileUploadButton
           control={control}
           disabled={isMutationInFlight}
-          name={FORM_VALUE.image}
+          name={FORM_VALUE.image ?? undefined}
           setFile={setValue}
           accept={DEFAULT_IMAGE_FORMATS}
           maxSize={DEFAULT_IMAGE_MAX_SIZE}
-          label={watchImage ? 'Change Avatar' : 'Upload Avatar'}
+          label={
+            watchImage
+              ? intl.formatMessage({
+                  id: 'messages.editGroupTitleAndImage.changeAvatar',
+                  defaultMessage: 'Change Avatar',
+                })
+              : intl.formatMessage({
+                  id: 'messages.editGroupTitleAndImage.uploadAvatar',
+                  defaultMessage: 'Upload Avatar',
+                })
+          }
         />
         {watchImage && (
           <Button
@@ -65,17 +78,20 @@ const EditGroupTitleAndImage: FC<EditGroupTitleAndImageProps> = ({
             disabled={isMutationInFlight}
             onClick={handleRemoveImage}
           >
-            Remove
+            <FormattedMessage {...SHARED_MESSAGES.remove} />
           </Button>
         )}
       </UploadImageContainer>
       <TextField
-        label="Group Name"
+        label={intl.formatMessage({
+          id: 'messages.editGroupTitleAndImage.groupName',
+          defaultMessage: 'Group Name',
+        })}
         inputProps={{ maxLength: 20 }}
         control={control}
         disabled={isMutationInFlight}
         name={FORM_VALUE.title}
-        className="h-[min-content]"
+        sx={{ height: 'min-content' }}
         onKeyUp={() => {
           trigger(FORM_VALUE.title)
         }}

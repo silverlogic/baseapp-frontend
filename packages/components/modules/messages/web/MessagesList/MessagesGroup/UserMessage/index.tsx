@@ -5,10 +5,13 @@ import { AvatarWithPlaceholder } from '@baseapp-frontend/design-system/component
 
 import { Box, Typography } from '@mui/material'
 import { DateTime } from 'luxon'
+import { useIntl } from 'react-intl'
 
 import { MAXIMUM_DIFF_TO_GROUP_MESSAGES_CREATED_TIME } from '../../../../common'
+import { SHARED_MESSAGES } from '../../../__shared__/constants'
 import DefaultMessageItem from './MessageItem'
 import Timestamp from './Timestamp'
+import { MessageColumn, MessageRow } from './styled'
 import { UserMessageProps } from './types'
 
 const UserMessage: FC<UserMessageProps> = ({
@@ -20,6 +23,7 @@ const UserMessage: FC<UserMessageProps> = ({
   MessageItem = DefaultMessageItem,
   MessageItemProps = {},
 }) => {
+  const intl = useIntl()
   const { currentProfile } = useCurrentProfile()
   const isProfileNullOrUndefined = message?.profile == null || message?.profile === undefined
 
@@ -70,32 +74,24 @@ const UserMessage: FC<UserMessageProps> = ({
   if (!message) return null
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'row', alignSelf: flexAlignments, width: '100%' }}>
+    <MessageRow alignment={flexAlignments}>
       {canShowAvatar && (
         <Box paddingRight="12px">
           <AvatarWithPlaceholder
-            className="self-start justify-self-center"
             width={32}
             height={32}
-            src={message?.profile?.image?.url}
-            sx={{ border: 'none' }}
+            src={message?.profile?.image ?? undefined}
+            sx={{ alignSelf: 'start', border: 'none', justifySelf: 'center' }}
             showDeletedUser={isProfileNullOrUndefined}
           />
         </Box>
       )}
-      <Box
-        sx={{
-          display: 'flex',
-          ml: isFirstGroupedMessage ? 0 : 5.5,
-          alignSelf: flexAlignments,
-          alignItems: flexAlignments,
-          flexDirection: 'column',
-          width: '100%',
-        }}
-      >
+      <MessageColumn alignment={flexAlignments} grouped={isFirstGroupedMessage}>
         {canShowName && (
           <Typography variant="subtitle2" color="text.primary" marginBottom={1 / 2}>
-            {isProfileNullOrUndefined ? 'Deleted User' : message?.profile?.name}
+            {isProfileNullOrUndefined
+              ? intl.formatMessage(SHARED_MESSAGES.deletedUser)
+              : message?.profile?.name}
           </Typography>
         )}
         <MessageItem
@@ -105,8 +101,8 @@ const UserMessage: FC<UserMessageProps> = ({
           {...MessageItemProps}
         />
         {renderLastMessageTime(messageIndex)}
-      </Box>
-    </Box>
+      </MessageColumn>
+    </MessageRow>
   )
 }
 

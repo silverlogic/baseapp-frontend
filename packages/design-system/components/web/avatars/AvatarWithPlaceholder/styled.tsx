@@ -8,11 +8,11 @@ import { styled } from '@mui/material/styles'
 
 import { AvatarWithPlaceholderProps } from './types'
 
-export const AvatarStyled: ComponentType<AvatarWithPlaceholderProps> = styled(
-  Avatar,
-)<AvatarWithPlaceholderProps>(({ theme, width, height }) => ({
+export const AvatarStyled: ComponentType<AvatarWithPlaceholderProps> = styled(Avatar, {
+  shouldForwardProp: (prop) => prop !== 'borderStyle' && prop !== 'borderWidth',
+})<AvatarWithPlaceholderProps>(({ theme, width, height, borderStyle, borderWidth }) => ({
   width,
   height,
-  border: `solid 2px ${theme.palette.background.default}`,
+  border: `${borderStyle} ${borderWidth} ${theme.palette.background.default}`,
   backgroundColor: theme.palette.grey[300],
 })) as OverridableComponent<AvatarTypeMap<AvatarWithPlaceholderProps, 'div'>>

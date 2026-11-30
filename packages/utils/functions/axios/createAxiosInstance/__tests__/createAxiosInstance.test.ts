@@ -1,46 +1,65 @@
+import _axios from 'axios'
 import humps from 'humps'
+import { headers as incomingHeaders } from 'next/headers'
+import type { Mock } from 'vitest'
 
 import { createAxiosInstance } from '..'
 import { awaitSessionRecovery } from '../../../auth/awaitSessionRecovery'
+import { getExpoConstant } from '../../../expo'
+import { getToken } from '../../../token/getToken'
+import { getTokenSSR } from '../../../token/getTokenSSR'
 
-jest.mock('humps', () => ({
-  decamelize: jest.fn().mockImplementation((key) => key.replace(/([A-Z])/g, '_$1').toLowerCase()),
-  decamelizeKeys: jest.fn().mockImplementation((keys) => keys),
-  camelizeKeys: jest.fn().mockImplementation((keys) => keys),
-}))
+const { mockRequest } = vi.hoisted(() => ({ mockRequest: vi.fn() }))
 
-jest.mock('axios', () => {
-  const mockRequest = jest.fn()
-
-  return {
-    ...jest.requireActual('axios'),
-    create: () => ({
-      defaults: jest.requireActual('axios').create().defaults,
-      request: mockRequest,
-      interceptors: {
-        ...jest.requireActual('axios').create().interceptors,
-        request: { eject: jest.fn(), use: jest.fn() },
-        response: { eject: jest.fn(), use: jest.fn() },
-      },
-    }),
-    __mockRequest: mockRequest,
+vi.mock('humps', async () => {
+  const fns = {
+    decamelize: vi.fn().mockImplementation((key) => key.replace(/([A-Z])/g, '_$1').toLowerCase()),
+    decamelizeKeys: vi.fn().mockImplementation((keys) => keys),
+    camelizeKeys: vi.fn().mockImplementation((keys) => keys),
   }
+  return { ...fns, default: fns }
 })
-jest.mock('js-cookie', () => ({
-  ...jest.requireActual('js-cookie'),
-  get: () => 'someLanguage',
+vi.mock('axios', async () => {
+  const actual = await vi.importActual<any>('axios')
+  const realAxios = actual.default ?? actual
+  const mockedAxios = {
+    ...realAxios,
+    create: vi.fn(() => {
+      const inst = realAxios.create()
+      return {
+        defaults: inst.defaults,
+        request: mockRequest,
+        interceptors: {
+          ...inst.interceptors,
+          request: { eject: vi.fn(), use: vi.fn() },
+          response: { eject: vi.fn(), use: vi.fn() },
+        },
+      }
+    }),
+  }
+  return { ...actual, default: mockedAxios }
+})
+vi.mock('js-cookie', async () => {
+  const actual = await vi.importActual<any>('js-cookie')
+  const api = { ...(actual.default ?? actual), get: () => 'someLanguage' }
+  return { ...api, default: api }
+})
+vi.mock('../../../token/getToken', async () => ({
+  getToken: vi.fn().mockReturnValue('someAuthToken'),
 }))
-jest.mock('../../../token/getToken', () => ({
-  getToken: jest.fn().mockReturnValue('someAuthToken'),
+vi.mock('../../../token/getTokenSSR', async () => ({
+  getTokenSSR: vi.fn().mockResolvedValue('someAuthToken'),
 }))
-jest.mock('../../../token/getTokenSSR', () => ({
-  getTokenSSR: jest.fn().mockResolvedValue('someAuthToken'),
+vi.mock('../../../auth/awaitSessionRecovery', async () => ({
+  awaitSessionRecovery: vi.fn().mockResolvedValue('cleared'),
 }))
-jest.mock('../../../auth/awaitSessionRecovery', () => ({
-  awaitSessionRecovery: jest.fn().mockResolvedValue('cleared'),
+vi.mock('next/headers', async () => ({
+  headers: vi.fn(),
 }))
-
-const { __mockRequest: mockRequest } = require('axios')
+vi.mock('../../../expo', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../expo')>()
+  return { getExpoConstant: vi.fn(actual.getExpoConstant) }
+})
 
 Object.defineProperty(global, 'window', {
   value: {},
@@ -49,7 +68,7 @@ Object.defineProperty(global, 'window', {
 
 describe('createAxiosInstance', () => {
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRequest.mockReset()
   })
 
@@ -78,7 +97,7 @@ describe('createAxiosInstance', () => {
       },
     } = createAxiosInstance({ tokenType: 'Token' })
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
 
     const request = {
       headers: { Authorization: undefined },
@@ -99,7 +118,7 @@ describe('createAxiosInstance', () => {
       },
     } = createAxiosInstance()
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
     const request = { headers: { Authorization: undefined }, url: 'someUrl' }
 
     await interceptorFn(request)
@@ -118,7 +137,7 @@ describe('createAxiosInstance', () => {
       servicesWithoutToken: [/\/someUrl$/, /\/someUrl\/\d+\/withSomethingInTheMiddle$/],
     })
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
 
     let request = { headers: { Authorization: undefined }, url: '/someUrl' }
     await interceptorFn(request)
@@ -167,7 +186,7 @@ describe('createAxiosInstance', () => {
       },
     } = createAxiosInstance({ file: true, useFormData: true })
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
 
     const request = {
       data: { someKey: 'someValue' },
@@ -188,7 +207,7 @@ describe('createAxiosInstance', () => {
       },
     } = createAxiosInstance()
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
 
     const requestBody = { testKey: 'testValue' }
     const request = { data: requestBody, method: 'POST', headers: {} }
@@ -208,7 +227,7 @@ describe('createAxiosInstance', () => {
       },
     } = createAxiosInstance({ stringifyBody: false })
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
 
     const requestBody = { testKey: 'testValue' }
     const request = { data: requestBody, method: 'POST', headers: {} }
@@ -228,7 +247,7 @@ describe('createAxiosInstance', () => {
       },
     } = createAxiosInstance({ decamelizeRequestBodyKeys: false })
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
 
     const requestBody = { testKey: 'testValue' }
     const request = { data: requestBody, method: 'POST', headers: {} }
@@ -248,7 +267,7 @@ describe('createAxiosInstance', () => {
       },
     } = createAxiosInstance()
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
 
     const params = { testParam: 'value' }
     const request = { params, headers: {}, method: 'GET' }
@@ -267,7 +286,7 @@ describe('createAxiosInstance', () => {
       },
     } = createAxiosInstance({ decamelizeRequestParamsKeys: false })
 
-    const [[interceptorFn]] = (use as jest.Mock).mock.calls
+    const [[interceptorFn]] = (use as Mock).mock.calls as any
 
     const params = { testParam: 'value' }
     const request = { params, headers: {}, method: 'GET' }
@@ -288,7 +307,7 @@ describe('createAxiosInstance', () => {
         },
       } = createAxiosInstance()
 
-      const [[interceptorFn]] = (use as jest.Mock).mock.calls
+      const [[interceptorFn]] = (use as Mock).mock.calls as any
 
       const request = {
         headers: { Authorization: undefined },
@@ -301,10 +320,9 @@ describe('createAxiosInstance', () => {
     })
 
     it('should call awaitSessionRecovery on 401 response in response interceptor', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockResolvedValue('cleared')
-      const { getToken } = require('../../../token/getToken')
-      ;(getToken as jest.Mock).mockReturnValue(null)
+      ;(getToken as Mock).mockReturnValue(null)
 
       const {
         axios: {
@@ -314,7 +332,7 @@ describe('createAxiosInstance', () => {
         },
       } = createAxiosInstance()
 
-      const [[, errorHandler]] = (use as jest.Mock).mock.calls
+      const [[, errorHandler]] = (use as Mock).mock.calls as any
 
       const error = {
         response: {
@@ -337,7 +355,7 @@ describe('createAxiosInstance', () => {
     })
 
     it('should not call awaitSessionRecovery on non-401 errors', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockClear()
 
       const {
@@ -348,7 +366,7 @@ describe('createAxiosInstance', () => {
         },
       } = createAxiosInstance()
 
-      const [[, errorHandler]] = (use as jest.Mock).mock.calls
+      const [[, errorHandler]] = (use as Mock).mock.calls as any
 
       const error = {
         response: {
@@ -378,8 +396,7 @@ describe('createAxiosInstance', () => {
     })
 
     it('should use getTokenSSR in SSR environment', async () => {
-      const { getTokenSSR } = require('../../../token/getTokenSSR')
-      const getTokenSSRMock = getTokenSSR as jest.Mock
+      const getTokenSSRMock = getTokenSSR as Mock
       getTokenSSRMock.mockResolvedValue('ssr-access-token')
 
       const {
@@ -390,7 +407,7 @@ describe('createAxiosInstance', () => {
         },
       } = createAxiosInstance()
 
-      const [[interceptorFn]] = (use as jest.Mock).mock.calls
+      const [[interceptorFn]] = (use as Mock).mock.calls as any
 
       const request = {
         headers: { Authorization: undefined },
@@ -404,8 +421,7 @@ describe('createAxiosInstance', () => {
     })
 
     it('should not use getTokenSSR when no auth is required in SSR', async () => {
-      const { getTokenSSR } = require('../../../token/getTokenSSR')
-      const getTokenSSRMock = getTokenSSR as jest.Mock
+      const getTokenSSRMock = getTokenSSR as Mock
       getTokenSSRMock.mockResolvedValue('ssr-token')
 
       const {
@@ -418,7 +434,7 @@ describe('createAxiosInstance', () => {
         servicesWithoutToken: [/\/public-endpoint/],
       })
 
-      const [[interceptorFn]] = (use as jest.Mock).mock.calls
+      const [[interceptorFn]] = (use as Mock).mock.calls as any
 
       const request = {
         headers: { Authorization: undefined },
@@ -434,12 +450,11 @@ describe('createAxiosInstance', () => {
 
   describe('401 retry-once flow', () => {
     it('should retry once and return data when refresh resolves as refreshed', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockResolvedValue('refreshed')
 
-      const { getToken } = require('../../../token/getToken')
       let accessTokenReads = 0
-      ;(getToken as jest.Mock).mockImplementation(() => {
+      ;(getToken as Mock).mockImplementation(() => {
         accessTokenReads += 1
         return accessTokenReads === 1 ? 'old-token' : 'new-refreshed-token'
       })
@@ -454,7 +469,7 @@ describe('createAxiosInstance', () => {
         },
       } = createAxiosInstance()
 
-      const [[, errorHandler]] = (use as jest.Mock).mock.calls
+      const [[, errorHandler]] = (use as Mock).mock.calls as any
 
       const error = {
         response: {
@@ -480,10 +495,9 @@ describe('createAxiosInstance', () => {
     })
 
     it('should reject when refresh resolves as cleared', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockResolvedValue('cleared')
-      const { getToken } = require('../../../token/getToken')
-      ;(getToken as jest.Mock).mockReturnValue('old-token')
+      ;(getToken as Mock).mockReturnValue('old-token')
 
       const {
         axios: {
@@ -493,7 +507,7 @@ describe('createAxiosInstance', () => {
         },
       } = createAxiosInstance()
 
-      const [[, errorHandler]] = (use as jest.Mock).mock.calls
+      const [[, errorHandler]] = (use as Mock).mock.calls as any
 
       const error = {
         response: {
@@ -511,11 +525,9 @@ describe('createAxiosInstance', () => {
     })
 
     it('should retry with the latest cookie token without triggering session recovery when the token changed mid-flight', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockClear()
-
-      const { getToken } = require('../../../token/getToken')
-      ;(getToken as jest.Mock).mockReturnValue('new-refreshed-token')
+      ;(getToken as Mock).mockReturnValue('new-refreshed-token')
 
       mockRequest.mockResolvedValue({ data: 'retried-success' })
 
@@ -527,7 +539,7 @@ describe('createAxiosInstance', () => {
         },
       } = createAxiosInstance()
 
-      const [[, errorHandler]] = (use as jest.Mock).mock.calls
+      const [[, errorHandler]] = (use as Mock).mock.calls as any
 
       const error = {
         response: {
@@ -556,7 +568,7 @@ describe('createAxiosInstance', () => {
     })
 
     it('should not retry a second time if authRecoveryRetried is already true', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockClear()
 
       const {
@@ -567,7 +579,7 @@ describe('createAxiosInstance', () => {
         },
       } = createAxiosInstance()
 
-      const [[, errorHandler]] = (use as jest.Mock).mock.calls
+      const [[, errorHandler]] = (use as Mock).mock.calls as any
 
       const error = {
         response: {
@@ -585,7 +597,7 @@ describe('createAxiosInstance', () => {
     })
 
     it('should not call awaitSessionRecovery for non-auth-required paths on 401', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockClear()
 
       const {
@@ -598,7 +610,7 @@ describe('createAxiosInstance', () => {
         servicesWithoutToken: [/\/public/],
       })
 
-      const [[, errorHandler]] = (use as jest.Mock).mock.calls
+      const [[, errorHandler]] = (use as Mock).mock.calls as any
 
       const error = {
         response: {
@@ -618,4 +630,83 @@ describe('createAxiosInstance', () => {
   // TODO: add tests for response interceptor
   // - should decamelize response data by default
   // - should not decamelize response data if `decamelizeResponseData` is false
+
+  describe('API address', () => {
+    let originalWindow: any
+
+    const runRequestInterceptor = async (baseUrl: string) => {
+      const {
+        axios: {
+          interceptors: {
+            request: { use },
+          },
+        },
+      } = createAxiosInstance({ baseUrl })
+      const [[interceptorFn]] = (use as Mock).mock.calls as any
+      const request = { baseURL: baseUrl, headers: {} as Record<string, string>, url: '/users' }
+      await interceptorFn(request)
+      return request
+    }
+
+    beforeEach(() => {
+      originalWindow = global.window
+      vi.stubEnv('INTERNAL_API_ORIGIN', 'http://web:8000')
+      ;(incomingHeaders as Mock).mockResolvedValue(new Headers({ host: 'tenant.example.com' }))
+    })
+
+    afterEach(() => {
+      global.window = originalWindow
+      vi.unstubAllEnvs()
+    })
+
+    it.each([
+      ['in the browser', () => {}],
+      [
+        'on the server',
+        () => {
+          delete (global as any).window
+        },
+      ],
+    ])('keeps an absolute base URL unchanged %s', async (_, setUp) => {
+      setUp()
+
+      const request = await runRequestInterceptor('https://api.example.com/v1')
+
+      expect(request.baseURL).toBe('https://api.example.com/v1')
+      expect(request.headers['X-Forwarded-Host']).toBeUndefined()
+      expect(incomingHeaders).not.toHaveBeenCalled()
+    })
+
+    it('uses the Expo address unchanged in a mobile app', async () => {
+      // This suite's `window` has no `location`, like React Native's; the app has no NEXT_PUBLIC_*.
+      vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', undefined)
+      ;(getExpoConstant as Mock).mockReturnValueOnce('http://192.168.3.4:8000/v1')
+
+      createAxiosInstance()
+      const request = await runRequestInterceptor('http://192.168.3.4:8000/v1')
+
+      expect(_axios.create).toHaveBeenCalledWith(
+        expect.objectContaining({ baseURL: 'http://192.168.3.4:8000/v1' }),
+      )
+      expect(request.baseURL).toBe('http://192.168.3.4:8000/v1')
+      expect(request.headers['X-Forwarded-Host']).toBeUndefined()
+      expect(incomingHeaders).not.toHaveBeenCalled()
+    })
+
+    it('keeps a relative base URL in the browser', async () => {
+      const request = await runRequestInterceptor('/v1')
+
+      expect(request.baseURL).toBe('/v1')
+      expect(request.headers['X-Forwarded-Host']).toBeUndefined()
+    })
+
+    it('sends a relative base URL through the internal origin on the server, forwarding the host', async () => {
+      delete (global as any).window
+
+      const request = await runRequestInterceptor('/v1')
+
+      expect(request.baseURL).toBe('http://web:8000/v1')
+      expect(request.headers['X-Forwarded-Host']).toBe('tenant.example.com')
+    })
+  })
 })

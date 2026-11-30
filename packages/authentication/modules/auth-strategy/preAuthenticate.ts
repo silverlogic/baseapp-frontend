@@ -1,8 +1,12 @@
+import type { ResolveApiUrlOptions } from '@baseapp-frontend/utils/functions/api/resolveApiUrl/types'
 import type { JWTResponse } from '@baseapp-frontend/utils/types/jwt'
 
 import { getActiveAuthModule } from './factory'
 
-export async function preAuthenticateWithActiveStrategy(token?: string): Promise<JWTResponse> {
+export async function preAuthenticateWithActiveStrategy(
+  token?: string,
+  options: ResolveApiUrlOptions = {},
+): Promise<JWTResponse> {
   if (!token) {
     throw new Error('No token provided.')
   }
@@ -15,5 +19,5 @@ export async function preAuthenticateWithActiveStrategy(token?: string): Promise
     )
   }
 
-  return strategy.preAuthenticate(token)
+  return strategy.preAuthenticate(token, options)
 }

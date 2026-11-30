@@ -1,3 +1,5 @@
+import { LOGOUT_EVENT, broadcastEvent } from '@baseapp-frontend/utils'
+
 import { useQueryClient } from '@tanstack/react-query'
 
 import { MFA_API_KEY } from '../../../services/mfa'
@@ -22,6 +24,10 @@ const useLogout = ({ onLogout, emitLogoutEvent = true }: UseLogoutOptions = {}) 
     queryClient.resetQueries({ queryKey: USER_API_KEY.getUser() })
     queryClient.resetQueries({ queryKey: MFA_API_KEY.default })
     onLogout?.()
+    if (emitLogoutEvent) {
+      // Cross-tab: LOGOUT_EVENT listeners (e.g. the template's redirect to /login) run in every tab.
+      broadcastEvent(LOGOUT_EVENT)
+    }
   }
 
   return {

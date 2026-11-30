@@ -6,6 +6,7 @@ import { useCurrentProfile } from '@baseapp-frontend/authentication'
 import { LoadingState } from '@baseapp-frontend/design-system/components/web/displays'
 
 import { Box } from '@mui/material'
+import { useIntl } from 'react-intl'
 import { ConnectionHandler, usePaginationFragment, usePreloadedQuery } from 'react-relay'
 import { Virtuoso } from 'react-virtuoso'
 
@@ -17,10 +18,11 @@ import {
   GroupDetailsQuery,
   MembersListFragment,
   useCheckIsAdmin,
-  useGroupNameAndAvatar,
   useRoomListSubscription,
+  useTitleAndImage,
 } from '../../common'
 import LeaveGroupDialog from '../__shared__/LeaveGroupDialog'
+import { SHARED_MESSAGES } from '../__shared__/constants'
 import DefaultBody from './Body'
 import DefaultHeader from './Header'
 import DefaultProfileCard from './ProfileCard'
@@ -39,9 +41,10 @@ const GroupChatDetails: FC<GroupChatDetailsProps> = ({
   queryRef,
   VirtuosoProps = {},
 }) => {
+  const intl = useIntl()
   const { chatRoom: group } = usePreloadedQuery<GroupDetailsQueryType>(GroupDetailsQuery, queryRef)
   const { currentProfile } = useCurrentProfile()
-  const { avatar, title } = useGroupNameAndAvatar(group)
+  const { image, title } = useTitleAndImage(group)
   const profileId = currentProfile?.id ?? ''
 
   const connections = group?.id
@@ -67,7 +70,7 @@ const GroupChatDetails: FC<GroupChatDetailsProps> = ({
       <LoadingState
         sx={{ paddingTop: 3, paddingBottom: 1 }}
         CircularProgressProps={{ size: 15 }}
-        aria-label="loading more profiles"
+        aria-label={intl.formatMessage(SHARED_MESSAGES.loadingMoreProfiles)}
       />
     )
   }
@@ -91,6 +94,7 @@ const GroupChatDetails: FC<GroupChatDetailsProps> = ({
           groupMember={item.node}
           initiateRemoval={initiateRemoval}
           hasAdminPermissions={isAdmin}
+          groupId={group?.id}
           {...ProfileCardProps}
         />
       )
@@ -134,7 +138,7 @@ const GroupChatDetails: FC<GroupChatDetailsProps> = ({
       />
       <Body
         title={title}
-        avatar={avatar}
+        avatar={image ?? undefined}
         participantsCount={group?.participantsCount}
         {...BodyProps}
       >

@@ -1,72 +1,77 @@
 import humps from 'humps'
+import { cookies, headers as incomingHeaders } from 'next/headers'
+import type { Mock, MockInstance } from 'vitest'
 
 import { baseAppFetch } from '..'
 import { awaitSessionRecovery } from '../../../auth/awaitSessionRecovery'
+import { getExpoConstant } from '../../../expo'
 import { getToken } from '../../../token'
+import { getToken as dynamicGetToken } from '../../../token/getToken'
 import { getTokenSSR } from '../../../token/getTokenSSR'
 
-global.fetch = jest.fn()
+global.fetch = vi.fn()
 
 Object.defineProperty(global, 'window', {
   value: {},
   writable: true,
 })
 
-jest.mock('humps', () => ({
-  decamelizeKeys: jest.fn().mockImplementation((keys) => keys),
-  camelizeKeys: jest.fn().mockImplementation((keys) => keys),
+vi.mock('humps', async () => {
+  const fns = {
+    decamelizeKeys: vi.fn().mockImplementation((keys) => keys),
+    camelizeKeys: vi.fn().mockImplementation((keys) => keys),
+  }
+  return { ...fns, default: fns }
+})
+vi.mock('../../../auth/awaitSessionRecovery', async () => ({
+  awaitSessionRecovery: vi.fn().mockResolvedValue('cleared'),
 }))
-jest.mock('../../../auth/awaitSessionRecovery', () => ({
-  awaitSessionRecovery: jest.fn().mockResolvedValue('cleared'),
+vi.mock('../../../token', async () => ({
+  getToken: vi.fn(),
 }))
-jest.mock('../../../token', () => ({
-  getToken: jest.fn(),
+vi.mock('../../../token/getToken', async () => ({
+  getToken: vi.fn(),
 }))
-jest.mock('../../../token/getToken', () => ({
-  getToken: jest.fn(),
+vi.mock('../../../token/getTokenSSR', async () => ({
+  getTokenSSR: vi.fn(),
 }))
-jest.mock('../../../language/getLanguage', () => ({
-  getLanguage: jest.fn(),
+vi.mock('next/headers', async () => ({
+  cookies: vi.fn(),
+  headers: vi.fn(),
 }))
-jest.mock('../../../token/getTokenSSR', () => ({
-  getTokenSSR: jest.fn(),
-}))
-jest.mock('next/headers', () => ({
-  cookies: jest.fn(),
-}))
+vi.mock('../../../expo', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../expo')>()
+  return { getExpoConstant: vi.fn(actual.getExpoConstant) }
+})
 
 const DEFAULT_FETCH_RESPONSE = {
   ok: true,
   status: 200,
   headers: {
-    get: jest.fn().mockReturnValue('application/json'),
+    get: vi.fn().mockReturnValue('application/json'),
   },
-  json: jest.fn().mockResolvedValue({}),
+  json: vi.fn().mockResolvedValue({}),
 } as any
 
 const mockFetch = (response: any = DEFAULT_FETCH_RESPONSE) => {
-  const fetchMock = global.fetch as jest.Mock
+  const fetchMock = global.fetch as Mock
   fetchMock.mockResolvedValue(response)
 
   return response
 }
 
-let stringifySpy: jest.SpyInstance
+let stringifySpy: MockInstance
 
 describe('baseAppFetch', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    const humpsMock = humps.decamelizeKeys as jest.Mock
+    vi.clearAllMocks()
+    const humpsMock = humps.decamelizeKeys as Mock
     humpsMock.mockClear()
-    stringifySpy = jest.spyOn(JSON, 'stringify')
+    stringifySpy = vi.spyOn(JSON, 'stringify')
 
-    const { getToken: dynamicGetToken } = require('../../../token/getToken')
-    const { getLanguage: dynamicGetLanguage } = require('../../../language/getLanguage')
+    const staticGetTokenMock = getToken as Mock
 
-    const staticGetTokenMock = getToken as jest.Mock
-
-    dynamicGetToken.mockImplementation((...args: any[]) => staticGetTokenMock(...args))
-    dynamicGetLanguage.mockReturnValue(undefined)
+    ;(dynamicGetToken as Mock).mockImplementation((...args: any[]) => staticGetTokenMock(...args))
 
     mockFetch()
 
@@ -122,7 +127,7 @@ describe('baseAppFetch', () => {
   })
 
   it('should not require auth for paths marked as not requiring a token', async () => {
-    const getTokenMock = getToken as jest.Mock
+    const getTokenMock = getToken as Mock
     getTokenMock.mockReturnValue('any-token')
     const path = '/no-auth-required'
 
@@ -140,11 +145,9 @@ describe('baseAppFetch', () => {
 
   it('should set Authorization header correctly when using jwt token', async () => {
     const token = 'test-token'
-    const getTokenMock = getToken as jest.Mock
+    const getTokenMock = getToken as Mock
     getTokenMock.mockReturnValue(token)
-
-    const { getToken: dynamicGetToken } = require('../../../token/getToken')
-    dynamicGetToken.mockReturnValue(token)
+    ;(dynamicGetToken as Mock).mockReturnValue(token)
 
     await baseAppFetch('/test', {})
 
@@ -160,11 +163,9 @@ describe('baseAppFetch', () => {
 
   it('should set Authorization header when using Token tokentype', async () => {
     const token = 'test-token'
-    const getTokenMock = getToken as jest.Mock
+    const getTokenMock = getToken as Mock
     getTokenMock.mockReturnValue(token)
-
-    const { getToken: dynamicGetToken } = require('../../../token/getToken')
-    dynamicGetToken.mockReturnValue(token)
+    ;(dynamicGetToken as Mock).mockReturnValue(token)
 
     await baseAppFetch('/test', { tokenType: 'Token' })
 
@@ -260,7 +261,7 @@ describe('baseAppFetch', () => {
     const dataResponse = { testData: 'value' }
     mockFetch({
       ...DEFAULT_FETCH_RESPONSE,
-      json: jest.fn().mockResolvedValue(dataResponse),
+      json: vi.fn().mockResolvedValue(dataResponse),
     })
 
     const response = await baseAppFetch('/test', {})
@@ -272,7 +273,7 @@ describe('baseAppFetch', () => {
     const dataResponse = { test_data: 'value' }
     mockFetch({
       ...DEFAULT_FETCH_RESPONSE,
-      json: jest.fn().mockResolvedValue(dataResponse),
+      json: vi.fn().mockResolvedValue(dataResponse),
     })
 
     const response = await baseAppFetch('/test', { camelizeResponseDataKeys: false })
@@ -282,11 +283,9 @@ describe('baseAppFetch', () => {
 
   describe('stateless transport', () => {
     it('should not decode tokens or validate expiry', async () => {
-      const getTokenMock = getToken as jest.Mock
+      const getTokenMock = getToken as Mock
       getTokenMock.mockReturnValue('some-token')
-
-      const { getToken: dynamicGetToken } = require('../../../token/getToken')
-      dynamicGetToken.mockReturnValue('some-token')
+      ;(dynamicGetToken as Mock).mockReturnValue('some-token')
 
       await baseAppFetch('/test', {})
 
@@ -301,14 +300,12 @@ describe('baseAppFetch', () => {
     })
 
     it('should call awaitSessionRecovery on 401 response for auth-required paths', async () => {
-      const getTokenMock = getToken as jest.Mock
+      const getTokenMock = getToken as Mock
       getTokenMock.mockImplementation((key: string) => {
         if (key === 'Authorization') return 'some-token'
         return null
       })
-
-      const { getToken: dynamicGetToken } = require('../../../token/getToken')
-      dynamicGetToken.mockImplementation((key: string) => {
+      ;(dynamicGetToken as Mock).mockImplementation((key: string) => {
         if (key === 'Authorization') return 'some-token'
         return null
       })
@@ -317,9 +314,9 @@ describe('baseAppFetch', () => {
         ok: false,
         status: 401,
         headers: {
-          get: jest.fn().mockReturnValue('application/json'),
+          get: vi.fn().mockReturnValue('application/json'),
         },
-        json: jest.fn().mockResolvedValue({ detail: 'Unauthorized' }),
+        json: vi.fn().mockResolvedValue({ detail: 'Unauthorized' }),
       })
 
       await expect(baseAppFetch('/test', {})).rejects.toThrow()
@@ -335,15 +332,13 @@ describe('baseAppFetch', () => {
     })
 
     it('should call awaitSessionRecovery with hasRefreshToken true when refresh token exists', async () => {
-      const getTokenMock = getToken as jest.Mock
+      const getTokenMock = getToken as Mock
       getTokenMock.mockImplementation((key: string) => {
         if (key === 'Authorization') return 'some-access-token'
         if (key === 'Refresh') return 'some-refresh-token'
         return null
       })
-
-      const { getToken: dynamicGetToken } = require('../../../token/getToken')
-      dynamicGetToken.mockImplementation((key: string) => {
+      ;(dynamicGetToken as Mock).mockImplementation((key: string) => {
         if (key === 'Authorization') return 'some-access-token'
         if (key === 'Refresh') return 'some-refresh-token'
         return null
@@ -353,9 +348,9 @@ describe('baseAppFetch', () => {
         ok: false,
         status: 401,
         headers: {
-          get: jest.fn().mockReturnValue('application/json'),
+          get: vi.fn().mockReturnValue('application/json'),
         },
-        json: jest.fn().mockResolvedValue({ detail: 'Unauthorized' }),
+        json: vi.fn().mockResolvedValue({ detail: 'Unauthorized' }),
       })
 
       await expect(baseAppFetch('/test', {})).rejects.toThrow()
@@ -372,9 +367,9 @@ describe('baseAppFetch', () => {
         ok: false,
         status: 403,
         headers: {
-          get: jest.fn().mockReturnValue('application/json'),
+          get: vi.fn().mockReturnValue('application/json'),
         },
-        json: jest.fn().mockResolvedValue({ detail: 'Forbidden' }),
+        json: vi.fn().mockResolvedValue({ detail: 'Forbidden' }),
       })
 
       await expect(baseAppFetch('/test', {})).rejects.toThrow()
@@ -396,14 +391,13 @@ describe('baseAppFetch', () => {
     })
 
     it('should use getTokenSSR in SSR environment', async () => {
-      const getTokenSSRMock = getTokenSSR as jest.Mock
+      const getTokenSSRMock = getTokenSSR as Mock
       getTokenSSRMock.mockResolvedValue('ssr-access-token')
 
       const mockCookies = {
-        get: jest.fn().mockReturnValue({ value: 'en' }),
+        get: vi.fn().mockReturnValue({ value: 'en' }),
       }
-      const { cookies } = require('next/headers')
-      cookies.mockResolvedValue(mockCookies)
+      ;(cookies as Mock).mockResolvedValue(mockCookies)
 
       await baseAppFetch('/test', {})
 
@@ -421,17 +415,16 @@ describe('baseAppFetch', () => {
     })
 
     it('should attach SSR token without decoding or refreshing', async () => {
-      const getTokenSSRMock = getTokenSSR as jest.Mock
+      const getTokenSSRMock = getTokenSSR as Mock
       getTokenSSRMock
         .mockResolvedValueOnce('Current-Profile')
         .mockResolvedValueOnce('ssr-access-token')
         .mockResolvedValueOnce('ssr-refresh-token')
 
       const mockCookies = {
-        get: jest.fn().mockReturnValue({ value: 'fr' }),
+        get: vi.fn().mockReturnValue({ value: 'fr' }),
       }
-      const { cookies } = require('next/headers')
-      cookies.mockResolvedValue(mockCookies)
+      ;(cookies as Mock).mockResolvedValue(mockCookies)
 
       await baseAppFetch('/test', {})
 
@@ -447,7 +440,7 @@ describe('baseAppFetch', () => {
     })
 
     it('should not use getTokenSSR when no auth is required in SSR', async () => {
-      const getTokenSSRMock = getTokenSSR as jest.Mock
+      const getTokenSSRMock = getTokenSSR as Mock
       getTokenSSRMock.mockResolvedValue('ssr-token')
 
       const path = '/public-endpoint'
@@ -465,14 +458,13 @@ describe('baseAppFetch', () => {
     })
 
     it('should handle SSR language header from cookies', async () => {
-      const getTokenSSRMock = getTokenSSR as jest.Mock
+      const getTokenSSRMock = getTokenSSR as Mock
       getTokenSSRMock.mockResolvedValue(null)
 
       const mockCookies = {
-        get: jest.fn().mockReturnValue({ value: 'es' }),
+        get: vi.fn().mockReturnValue({ value: 'es' }),
       }
-      const { cookies } = require('next/headers')
-      cookies.mockResolvedValue(mockCookies)
+      ;(cookies as Mock).mockResolvedValue(mockCookies)
 
       await baseAppFetch('/test', { languageCookieName: 'custom_language' })
 
@@ -488,14 +480,13 @@ describe('baseAppFetch', () => {
     })
 
     it('should handle missing language cookie in SSR', async () => {
-      const getTokenSSRMock = getTokenSSR as jest.Mock
+      const getTokenSSRMock = getTokenSSR as Mock
       getTokenSSRMock.mockResolvedValue(null)
 
       const mockCookies = {
-        get: jest.fn().mockReturnValue(undefined),
+        get: vi.fn().mockReturnValue(undefined),
       }
-      const { cookies } = require('next/headers')
-      cookies.mockResolvedValue(mockCookies)
+      ;(cookies as Mock).mockResolvedValue(mockCookies)
 
       await baseAppFetch('/test', {})
 
@@ -515,25 +506,25 @@ describe('baseAppFetch', () => {
       ok: false,
       status: 401,
       headers: {
-        get: jest.fn().mockReturnValue('application/json'),
+        get: vi.fn().mockReturnValue('application/json'),
       },
-      json: jest.fn().mockResolvedValue({ detail: 'Unauthorized' }),
+      json: vi.fn().mockResolvedValue({ detail: 'Unauthorized' }),
     }
 
     const SUCCESS_RESPONSE = {
       ok: true,
       status: 200,
       headers: {
-        get: jest.fn().mockReturnValue('application/json'),
+        get: vi.fn().mockReturnValue('application/json'),
       },
-      json: jest.fn().mockResolvedValue({ data: 'success' }),
+      json: vi.fn().mockResolvedValue({ data: 'success' }),
     }
 
     it('should retry once and succeed when refresh resolves as refreshed', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockResolvedValue('refreshed')
 
-      const getTokenMock = getToken as jest.Mock
+      const getTokenMock = getToken as Mock
       let accessTokenReads = 0
       getTokenMock.mockImplementation((key: string) => {
         if (key === 'Authorization') {
@@ -544,11 +535,9 @@ describe('baseAppFetch', () => {
         if (key === 'Refresh') return 'old-refresh-token'
         return null
       })
+      ;(dynamicGetToken as Mock).mockImplementation((key: string) => getTokenMock(key))
 
-      const { getToken: dynamicGetToken } = require('../../../token/getToken')
-      dynamicGetToken.mockImplementation((key: string) => getTokenMock(key))
-
-      const fetchMock = globalThis.fetch as jest.Mock
+      const fetchMock = globalThis.fetch as Mock
       fetchMock.mockResolvedValueOnce(UNAUTHORIZED_RESPONSE).mockResolvedValueOnce(SUCCESS_RESPONSE)
 
       const result = await baseAppFetch('/test', {})
@@ -559,14 +548,12 @@ describe('baseAppFetch', () => {
     })
 
     it('should reject when refresh resolves as cleared', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockResolvedValue('cleared')
 
-      const getTokenMock = getToken as jest.Mock
+      const getTokenMock = getToken as Mock
       getTokenMock.mockReturnValue('old-token')
-
-      const { getToken: dynamicGetToken } = require('../../../token/getToken')
-      dynamicGetToken.mockReturnValue('old-token')
+      ;(dynamicGetToken as Mock).mockReturnValue('old-token')
 
       mockFetch(UNAUTHORIZED_RESPONSE as any)
 
@@ -577,14 +564,12 @@ describe('baseAppFetch', () => {
     })
 
     it('should reject when refresh resolves as timeout', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockResolvedValue('timeout')
 
-      const getTokenMock = getToken as jest.Mock
+      const getTokenMock = getToken as Mock
       getTokenMock.mockReturnValue('old-token')
-
-      const { getToken: dynamicGetToken } = require('../../../token/getToken')
-      dynamicGetToken.mockReturnValue('old-token')
+      ;(dynamicGetToken as Mock).mockReturnValue('old-token')
 
       mockFetch(UNAUTHORIZED_RESPONSE as any)
 
@@ -595,10 +580,10 @@ describe('baseAppFetch', () => {
     })
 
     it('should retry with the latest cookie token without triggering session recovery when the token changed mid-flight', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockClear()
 
-      const getTokenMock = getToken as jest.Mock
+      const getTokenMock = getToken as Mock
       let accessTokenReads = 0
       getTokenMock.mockImplementation((key: string) => {
         if (key === 'Authorization') {
@@ -609,11 +594,9 @@ describe('baseAppFetch', () => {
         if (key === 'Refresh') return 'refresh-token'
         return null
       })
+      ;(dynamicGetToken as Mock).mockImplementation((key: string) => getTokenMock(key))
 
-      const { getToken: dynamicGetToken } = require('../../../token/getToken')
-      dynamicGetToken.mockImplementation((key: string) => getTokenMock(key))
-
-      const fetchMock = globalThis.fetch as jest.Mock
+      const fetchMock = globalThis.fetch as Mock
       fetchMock.mockResolvedValueOnce(UNAUTHORIZED_RESPONSE).mockResolvedValueOnce(SUCCESS_RESPONSE)
 
       const result = await baseAppFetch('/test', {})
@@ -625,19 +608,17 @@ describe('baseAppFetch', () => {
     })
 
     it('should not retry a second time if the retried request also returns 401', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockResolvedValue('refreshed')
 
-      const getTokenMock = getToken as jest.Mock
+      const getTokenMock = getToken as Mock
       getTokenMock.mockReturnValue('old-token')
+      ;(dynamicGetToken as Mock).mockReturnValue('old-token')
 
-      const { getToken: dynamicGetToken } = require('../../../token/getToken')
-      dynamicGetToken.mockReturnValue('old-token')
-
-      const fetchMock = globalThis.fetch as jest.Mock
+      const fetchMock = globalThis.fetch as Mock
       fetchMock.mockResolvedValueOnce(UNAUTHORIZED_RESPONSE).mockResolvedValueOnce({
         ...UNAUTHORIZED_RESPONSE,
-        json: jest.fn().mockResolvedValue({ detail: 'Still Unauthorized' }),
+        json: vi.fn().mockResolvedValue({ detail: 'Still Unauthorized' }),
       })
 
       await expect(baseAppFetch('/test', {})).rejects.toThrow()
@@ -647,7 +628,7 @@ describe('baseAppFetch', () => {
     })
 
     it('should not call awaitSessionRecovery for non-auth-required paths on 401', async () => {
-      const awaitSessionRecoveryMock = awaitSessionRecovery as jest.Mock
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockClear()
 
       mockFetch(UNAUTHORIZED_RESPONSE as any)
@@ -655,6 +636,96 @@ describe('baseAppFetch', () => {
       await expect(baseAppFetch('/public', { servicesWithoutToken: [/public/] })).rejects.toThrow()
 
       expect(awaitSessionRecoveryMock).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('API address', () => {
+    let originalWindow: any
+
+    beforeEach(() => {
+      originalWindow = global.window
+      vi.stubEnv('INTERNAL_API_ORIGIN', 'http://web:8000')
+      ;(cookies as Mock).mockResolvedValue({ get: vi.fn().mockReturnValue(undefined) })
+      ;(incomingHeaders as Mock).mockResolvedValue(
+        new Headers({ host: 'tenant.example.com', 'x-forwarded-protocol': 'https' }),
+      )
+    })
+
+    afterEach(() => {
+      global.window = originalWindow
+      vi.unstubAllEnvs()
+    })
+
+    it.each([
+      ['in the browser', () => {}],
+      [
+        'on the server',
+        () => {
+          delete (global as any).window
+        },
+      ],
+    ])('calls an absolute address unchanged %s', async (_, setUp) => {
+      setUp()
+
+      await baseAppFetch('/users', { baseUrl: 'https://api.example.com/v1' })
+
+      expect(fetch).toHaveBeenCalledWith('https://api.example.com/v1/users', {
+        headers: { Accept: 'application/json, text/plain, */*', 'Current-Profile': '' },
+      })
+      expect(incomingHeaders).not.toHaveBeenCalled()
+    })
+
+    it('calls the Expo address unchanged in a mobile app', async () => {
+      // This suite's `window` has no `location`, like React Native's; the app has no NEXT_PUBLIC_*.
+      vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', undefined)
+      ;(getExpoConstant as Mock).mockReturnValueOnce('http://192.168.3.4:8000/v1')
+
+      await baseAppFetch('/users')
+
+      expect(getExpoConstant).toHaveBeenCalledWith('EXPO_PUBLIC_API_BASE_URL')
+      expect(fetch).toHaveBeenCalledWith('http://192.168.3.4:8000/v1/users', {
+        headers: { Accept: 'application/json, text/plain, */*', 'Current-Profile': '' },
+      })
+      expect(incomingHeaders).not.toHaveBeenCalled()
+    })
+
+    it('calls a relative address on the page host in the browser', async () => {
+      await baseAppFetch('/users', { baseUrl: '/v1' })
+
+      expect(fetch).toHaveBeenCalledWith('/v1/users', {
+        headers: { Accept: 'application/json, text/plain, */*', 'Current-Profile': '' },
+      })
+    })
+
+    it('calls a relative address through the internal origin on the server, forwarding the host', async () => {
+      delete (global as any).window
+
+      await baseAppFetch('/users', { baseUrl: '/v1' })
+
+      expect(fetch).toHaveBeenCalledWith('http://web:8000/v1/users', {
+        headers: {
+          Accept: 'application/json, text/plain, */*',
+          'Current-Profile': '',
+          'X-Forwarded-Host': 'tenant.example.com',
+          'X-Forwarded-Protocol': 'https',
+        },
+      })
+    })
+
+    it('lets explicit request headers override the forwarded ones', async () => {
+      delete (global as any).window
+
+      await baseAppFetch('/users', {
+        baseUrl: '/v1',
+        headers: { 'X-Forwarded-Host': 'other.example.com' },
+      })
+
+      expect(fetch).toHaveBeenCalledWith(
+        'http://web:8000/v1/users',
+        expect.objectContaining({
+          headers: expect.objectContaining({ 'X-Forwarded-Host': 'other.example.com' }),
+        }),
+      )
     })
   })
 })
