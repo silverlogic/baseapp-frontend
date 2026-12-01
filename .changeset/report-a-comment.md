@@ -17,6 +17,10 @@ comments and chats use one implementation:
   reported node updates in the store without a refetch, and `errors`, which are now toasted.
 - **`@baseapp-frontend/components/reports/web`**: `ReportDialog` (controlled `open` / `onClose`,
   dialog or bottom drawer) and `ReportButtonWithDialog` (a menu item, now with an optional `label`).
+- A report with a sub-type is now created with the sub-type the user picked (for example Fake →
+  Scam). It used to be created with the parent type even though the summary showed the sub-type.
+  This applies to profile reports too, and the target's `reportsCount` now counts it under the
+  sub-type's key.
 - `useCommentActions` emits a `report` action when given `onReport`; web `useCommentOptions` and
   `CommentItem` pass it. Native doesn't yet, so its action sheet is unchanged.
 

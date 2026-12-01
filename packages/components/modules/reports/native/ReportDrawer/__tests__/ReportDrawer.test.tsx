@@ -5,6 +5,7 @@ import { act, render, screen, userEvent } from '@baseapp-frontend/test'
 import { IntlProvider } from 'react-intl'
 import { vi } from 'vitest'
 
+import { bottomDrawerControl } from '../../../../__shared__/native/__tests__/__utils__/nativeDoubles'
 import ReportDrawer from '../index'
 
 type MutationConfig = {
@@ -100,6 +101,7 @@ const press = (name: string | RegExp) => userEvent.click(screen.getByRole('butto
 describe('ReportDrawer', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    bottomDrawerControl.holdOpening = false
     useLazyLoadQuery.mockReturnValue({
       allReportTypes: {
         edges: [
@@ -177,6 +179,16 @@ describe('ReportDrawer', () => {
     expect(screen.getByText('How would you describe the problem?')).toBeInTheDocument()
   })
 
+  it('reports the sub-type the user picked', async () => {
+    renderDrawer()
+
+    await press('Fake')
+    await press('Scam')
+    await press('Submit Report')
+
+    expect(lastMutation().variables.input).toMatchObject({ reportTypeId: 'subtype-Scam' })
+  })
+
   it('closes when the report is rejected', async () => {
     const { onClose } = renderDrawer()
     await press('Spam')
@@ -193,6 +205,18 @@ describe('ReportDrawer', () => {
 
     await press('swipe down')
 
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('still closes, and tells the parent, when hidden before it finished opening', () => {
+    bottomDrawerControl.holdOpening = true
+    const { onClose, setVisible } = renderDrawer()
+
+    setVisible(false)
+    expect(onClose).not.toHaveBeenCalled()
+
+    bottomDrawerControl.finishOpening()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

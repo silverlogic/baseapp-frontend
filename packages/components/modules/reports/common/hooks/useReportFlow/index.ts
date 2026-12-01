@@ -48,17 +48,16 @@ const useReportFlow = ({ targetId, onClose }: UseReportFlowOptions): UseReportFl
     [reportType?.subTypes?.edges],
   )
 
-  const close = () => {
-    onClose()
-    setCurrentStep(REPORT_STEPS.report)
-  }
+  // No reset here: the step stays in place while the dialog or drawer animates out, and the
+  // flow starts over because the consumer unmounts it once closed.
+  const close = () => onClose()
 
   const selectReportType = (selectedReportType: ReportTypeNode) => {
     setReportType(selectedReportType)
     setReportSubType(undefined)
-    setCurrentStep(
-      selectedReportType.subTypes?.edges?.length ? REPORT_STEPS.subTypes : REPORT_STEPS.text,
-    )
+    // The same filter as `subTypes`, so a type whose edges have no nodes skips the step.
+    const hasSubTypes = (selectedReportType.subTypes?.edges ?? []).some((edge) => !!edge?.node)
+    setCurrentStep(hasSubTypes ? REPORT_STEPS.subTypes : REPORT_STEPS.text)
   }
 
   const selectReportSubType = (selectedReportSubType: ReportTypeSubTypeNode) => {
@@ -74,7 +73,8 @@ const useReportFlow = ({ targetId, onClose }: UseReportFlowOptions): UseReportFl
       variables: {
         input: {
           reportSubject: reportText,
-          reportTypeId: reportType.id,
+          // The most specific type the user picked: the sub-type when there is one.
+          reportTypeId: reportSubType?.id ?? reportType.id,
           targetObjectId: targetId,
         },
       },

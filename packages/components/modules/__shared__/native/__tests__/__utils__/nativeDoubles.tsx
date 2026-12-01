@@ -1,5 +1,7 @@
 import { PropsWithChildren, RefObject, useImperativeHandle, useRef, useState } from 'react'
 
+import { act } from '@baseapp-frontend/test'
+
 /**
  * DOM stand-ins for the React Native platform, so native components can be unit tested under
  * jsdom (the Vitest preset aliases `react-native` to a stub that only knows `Platform`).
@@ -56,8 +58,20 @@ interface BottomDrawerProps extends PropsWithChildren {
 }
 
 /**
- * Follows the bottom sheet modal's contract: nothing is shown until `present()`, and closing
- * (`dismiss()` / `close()`, or the user swiping it down) reports index -1 and then `onDismiss`.
+ * Lets a test hold a drawer between `present()` and the sheet opening, the window in which
+ * the bottom sheet modal has not mounted yet. Set `holdOpening` before presenting, then call
+ * `finishOpening()`. Reset it in `beforeEach`.
+ */
+export const bottomDrawerControl = {
+  holdOpening: false,
+  finishOpening: () => {},
+}
+
+/**
+ * Follows the bottom sheet modal's contract: nothing is shown until `present()`, which
+ * reports index 0 once the sheet has opened. Closing (`dismiss()` / `close()`, or the user
+ * swiping it down) reports index -1 and then `onDismiss`. Like the real modal, a `dismiss()`
+ * while the sheet is still opening is lost.
  */
 const BottomDrawer = ({
   bottomDrawerRef,
@@ -66,16 +80,26 @@ const BottomDrawer = ({
   children,
 }: BottomDrawerProps) => {
   const [isPresented, setIsPresented] = useState(false)
-  const isPresentedRef = useRef(false)
+  const statusRef = useRef<'closed' | 'opening' | 'open'>('closed')
+
+  const open = () => {
+    statusRef.current = 'open'
+    handleSheetChanges(0)
+  }
 
   const present = () => {
-    isPresentedRef.current = true
+    statusRef.current = 'opening'
     setIsPresented(true)
+    if (bottomDrawerControl.holdOpening) {
+      bottomDrawerControl.finishOpening = () => act(open)
+    } else {
+      open()
+    }
   }
 
   const close = () => {
-    if (!isPresentedRef.current) return
-    isPresentedRef.current = false
+    if (statusRef.current !== 'open') return
+    statusRef.current = 'closed'
     setIsPresented(false)
     handleSheetChanges(-1)
     onDismiss?.()

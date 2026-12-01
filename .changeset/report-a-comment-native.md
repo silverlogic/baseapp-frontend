@@ -28,5 +28,6 @@ optional description → confirmation). It follows the web rule: shown only when
 
 - Native `FlagIcon`.
 - Native `BottomDrawer` accepts `stackBehavior` (what presenting it does to a drawer that is
-  already open) and `onDismiss` (fires once the drawer has closed, also when it is dismissed before
-  it finished opening).
+  already open) and `onDismiss` (fires once the drawer has closed). Dismiss a drawer only after it
+  has reported an open index: a `dismiss()` before it has mounted is lost, and `ReportDrawer`
+  holds such a request until the drawer opens.

@@ -122,6 +122,27 @@ describe('useReportFlow', () => {
     expect(result.current.currentStep).toBe(REPORT_STEPS.text)
   })
 
+  it('skips the sub-type step when none of the sub-type edges has a node', () => {
+    useLazyLoadQuery.mockReturnValue({
+      allReportTypes: {
+        edges: [
+          {
+            node: {
+              ...reportTypeEdge('fake', 'Fake').node,
+              subTypes: { edges: [null, { node: null }] },
+            },
+          },
+        ],
+      },
+    })
+    const { result, reportTypeByKey } = setup()
+
+    act(() => result.current.selectReportType(reportTypeByKey('fake')))
+
+    expect(result.current.subTypes).toEqual([])
+    expect(result.current.currentStep).toBe(REPORT_STEPS.text)
+  })
+
   it('creates the report for the target without requiring a description', () => {
     const { onClose, result, reportTypeByKey, lastMutation } = setup()
     act(() => result.current.selectReportType(reportTypeByKey('spam')))
@@ -149,7 +170,28 @@ describe('useReportFlow', () => {
     expect(lastMutation().variables.input.reportSubject).toBe('Repeated advertising')
   })
 
-  it('closes and starts over when the backend rejects the report', () => {
+  it('reports the selected sub-type rather than its parent type', () => {
+    const { result, reportTypeByKey, lastMutation } = setup()
+    act(() => result.current.selectReportType(reportTypeByKey('fake')))
+    act(() => result.current.selectReportSubType(result.current.subTypes[0]))
+
+    act(() => result.current.submitReport())
+
+    expect(lastMutation().variables.input.reportTypeId).toBe('subtype-Scam')
+  })
+
+  it('reports the parent type again when the user goes back and picks a type without sub-types', () => {
+    const { result, reportTypeByKey, lastMutation } = setup()
+    act(() => result.current.selectReportType(reportTypeByKey('fake')))
+    act(() => result.current.selectReportSubType(result.current.subTypes[0]))
+    act(() => result.current.selectReportType(reportTypeByKey('spam')))
+
+    act(() => result.current.submitReport())
+
+    expect(lastMutation().variables.input.reportTypeId).toBe('type-spam')
+  })
+
+  it('closes when the backend rejects the report, keeping the step while it animates out', () => {
     const { onClose, result, reportTypeByKey, lastMutation } = setup()
     act(() => result.current.selectReportType(reportTypeByKey('spam')))
     act(() => result.current.submitReport())
@@ -162,7 +204,7 @@ describe('useReportFlow', () => {
     )
 
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(result.current.currentStep).toBe(REPORT_STEPS.report)
+    expect(result.current.currentStep).toBe(REPORT_STEPS.text)
   })
 
   it('closes when the request fails', () => {
@@ -173,7 +215,7 @@ describe('useReportFlow', () => {
     act(() => lastMutation().onError(new Error('Network request failed')))
 
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(result.current.currentStep).toBe(REPORT_STEPS.report)
+    expect(result.current.currentStep).toBe(REPORT_STEPS.text)
   })
 
   it('does not submit without a report type, without a target or while already submitting', () => {

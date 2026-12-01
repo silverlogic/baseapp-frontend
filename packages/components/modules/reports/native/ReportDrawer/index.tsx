@@ -8,6 +8,8 @@ import ReportFlow from './ReportFlow'
 import { REPORT_DRAWER_SNAP_POINTS } from './constants'
 import { ReportDrawerProps } from './types'
 
+type DrawerState = 'closed' | 'opening' | 'open' | 'closing'
+
 /**
  * The report flow (type → sub-type → optional description → confirmation) for any node
  * implementing `ReportsInterface`, in a bottom drawer. Keep it mounted and drive it with
@@ -16,34 +18,53 @@ import { ReportDrawerProps } from './types'
  */
 const ReportDrawer: FC<ReportDrawerProps> = ({ targetId, visible, onClose }) => {
   const bottomDrawerRef = useRef<BottomSheetModal | undefined>(undefined)
-  const isPresentedRef = useRef(false)
+  const drawerStateRef = useRef<DrawerState>('closed')
+  const isCloseRequestedRef = useRef(false)
 
-  // Dismissing a drawer that is already gone leaves the bottom sheet modal waiting for a
-  // close that never comes, and it then ignores the next `present()`.
+  // The bottom sheet modal mounts on the frame after `present()`. A `dismiss()` before that
+  // is lost and leaves the sheet open, and one after it is gone leaves the modal waiting for
+  // a close that never comes. So close only a sheet that has opened, and hold a request made
+  // while it is still opening until it has.
   const dismiss = useCallback(() => {
-    if (!isPresentedRef.current) return
+    if (drawerStateRef.current === 'opening') {
+      isCloseRequestedRef.current = true
+      return
+    }
+    if (drawerStateRef.current !== 'open') return
+    drawerStateRef.current = 'closing'
     bottomDrawerRef.current?.dismiss()
   }, [])
 
   useEffect(() => {
     if (!visible) return undefined
 
+    drawerStateRef.current = 'opening'
+    isCloseRequestedRef.current = false
     bottomDrawerRef.current?.present()
-    isPresentedRef.current = true
     return dismiss
   }, [visible, dismiss])
 
+  const handleSheetChanges = (index: number) => {
+    if (index < 0 || drawerStateRef.current !== 'opening') return
+    drawerStateRef.current = 'open'
+    if (isCloseRequestedRef.current) {
+      isCloseRequestedRef.current = false
+      dismiss()
+    }
+  }
+
   const handleDismiss = () => {
-    isPresentedRef.current = false
+    drawerStateRef.current = 'closed'
+    isCloseRequestedRef.current = false
     onClose()
   }
 
   return (
     <BottomDrawer
       bottomDrawerRef={bottomDrawerRef}
-      handleSheetChanges={() => {}}
-      // `onDismiss`, not `handleSheetChanges`: a drawer closed before it finished opening
-      // never reports a closed index.
+      handleSheetChanges={handleSheetChanges}
+      // `onDismiss`, not a closed index: a drawer swiped away before it finished opening
+      // never reports one.
       onDismiss={handleDismiss}
       snapPoints={REPORT_DRAWER_SNAP_POINTS}
       enableDynamicSizing={false}
