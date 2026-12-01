@@ -3,6 +3,7 @@ import { FC } from 'react'
 import { BottomDrawer } from '@baseapp-frontend/design-system/components/native/drawers'
 import {
   EditIcon,
+  FlagIcon,
   PinIcon,
   ShareIcon,
   TrashIcon,
@@ -12,14 +13,17 @@ import { View } from '@baseapp-frontend/design-system/components/native/views'
 import { useTheme } from '@baseapp-frontend/design-system/providers/native'
 
 import { Pressable } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { CommentAction, CommentActionId } from '../../common'
+import { CONTENT_SIZED_SNAP_POINTS } from './constants'
 import { createStyles } from './styles'
 import { CommentActionSheetProps } from './types'
 
 /**
- * Native presentation of the shared `useCommentActions` descriptors: a 30% bottom sheet with
- * the non-destructive actions on top and the destructive ones in a divided section below.
+ * Native presentation of the shared `useCommentActions` descriptors: a bottom sheet as tall as
+ * its actions, with the non-destructive ones on top and the destructive ones in a divided
+ * section below.
  */
 const CommentActionSheet: FC<CommentActionSheetProps> = ({
   actions,
@@ -28,6 +32,7 @@ const CommentActionSheet: FC<CommentActionSheetProps> = ({
 }) => {
   const theme = useTheme()
   const styles = createStyles(theme)
+  const { bottom: bottomInset } = useSafeAreaInsets()
 
   const renderIcon = (id: CommentActionId, color: string) => {
     switch (id) {
@@ -37,6 +42,8 @@ const CommentActionSheet: FC<CommentActionSheetProps> = ({
         return <PinIcon width={20} height={20} color={color} />
       case 'edit':
         return <EditIcon width={20} height={20} color={color} />
+      case 'report':
+        return <FlagIcon width={20} height={20} color={color} />
       case 'delete':
         return <TrashIcon width={20} height={20} color={color} />
       default:
@@ -73,18 +80,21 @@ const CommentActionSheet: FC<CommentActionSheetProps> = ({
     <BottomDrawer
       bottomDrawerRef={bottomDrawerRef}
       handleSheetChanges={() => {}}
-      snapPoints={['30%']}
+      snapPoints={CONTENT_SIZED_SNAP_POINTS}
+      enableDynamicSizing
     >
-      <View style={styles.actionContainer}>
-        {mainActions.map((action) => renderAction(action, theme.colors.object.high))}
-      </View>
-      {destructiveActions.length > 0 && (
-        <View style={styles.destructiveContainer}>
-          {destructiveActions.map((action) =>
-            renderAction(action, theme.colors.error.main, { color: theme.colors.error.main }),
-          )}
+      <View style={{ paddingBottom: bottomInset }}>
+        <View style={styles.actionContainer}>
+          {mainActions.map((action) => renderAction(action, theme.colors.object.high))}
         </View>
-      )}
+        {destructiveActions.length > 0 && (
+          <View style={styles.destructiveContainer}>
+            {destructiveActions.map((action) =>
+              renderAction(action, theme.colors.error.main, { color: theme.colors.error.main }),
+            )}
+          </View>
+        )}
+      </View>
     </BottomDrawer>
   )
 }

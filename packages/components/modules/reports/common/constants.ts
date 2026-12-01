@@ -25,4 +25,28 @@ export const REPORT_MESSAGES = defineMessages({
     id: 'reports.whyReporting',
     defaultMessage: 'Why are you reporting this?',
   },
+  textTitle: {
+    id: 'reports.text.title',
+    defaultMessage: 'How would you describe the problem?',
+  },
+  textDescription: {
+    id: 'reports.text.description',
+    defaultMessage: 'Use the text field below to explain what the problem you are reporting is.',
+  },
+  textPlaceholder: {
+    id: 'reports.text.placeholder',
+    defaultMessage: 'I find the post to be offensive...',
+  },
+  submit: {
+    id: 'reports.summary.submit',
+    defaultMessage: 'Submit Report',
+  },
+  confirmationTitle: {
+    id: 'reports.confirmation.title',
+    defaultMessage: 'Thanks for reporting {reportType}',
+  },
+  loadError: {
+    id: 'reports.loadError',
+    defaultMessage: 'The report options could not be loaded. Please try again.',
+  },
 })

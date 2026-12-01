@@ -60,7 +60,7 @@ const SummaryStep: FC<SummaryStepProps> = ({
         </Typography>
       </Box>
       <Button disabled={isMutationInFlight} onClick={handleReport} sx={{ marginTop: 2 }}>
-        <FormattedMessage id="reports.summary.submit" defaultMessage="Submit Report" />
+        <FormattedMessage {...REPORT_MESSAGES.submit} />
       </Button>
     </Box>
   )

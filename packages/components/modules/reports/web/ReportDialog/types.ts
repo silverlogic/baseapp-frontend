@@ -1,6 +1,4 @@
-import type { ReportTypeNode, ReportTypeSubTypeNode } from '../../common'
-
-export type ReportStep = string
+import type { ReportStep, ReportTypeNode, ReportTypeSubTypeNode } from '../../common'
 
 export interface ReportDialogProps {
   /** Relay id of the node being reported (any type implementing `ReportsInterface`). */
@@ -20,9 +18,8 @@ export interface SelectReportTypeStepProps {
     | ReadonlyArray<ReportTypeSubTypeNode | null | undefined>
   reportType?: ReportTypeNode | ReportTypeSubTypeNode
   subType?: boolean
-  setReportType: (reportType: ReportTypeNode) => void
-  setCurrentStep: (step: ReportStep) => void
-  setReportSubType: (reportSubType: ReportTypeSubTypeNode) => void
+  onSelectReportType: (reportType: ReportTypeNode) => void
+  onSelectReportSubType: (reportSubType: ReportTypeSubTypeNode) => void
 }
 
 export interface TextStepProps {

@@ -1,4 +1,7 @@
 import type { ReportTypeListQuery } from '../../../__generated__/ReportTypeListQuery.graphql'
+import type { REPORT_STEPS } from './constants'
+
+export type ReportStep = (typeof REPORT_STEPS)[keyof typeof REPORT_STEPS]
 
 export type AllReportTypes = NonNullable<ReportTypeListQuery['response']['allReportTypes']>
 
