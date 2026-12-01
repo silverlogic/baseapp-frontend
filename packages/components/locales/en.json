@@ -451,6 +451,7 @@
   "reports.alreadyReported": "You have already reported this.",
   "reports.anonymousNotice": "Your report is anonymous. If someone is in immediate danger, call the local emergency services - don't wait.",
   "reports.confirmation.title": "Thanks for reporting {reportType}",
+  "reports.loadError": "The report options could not be loaded. Please try again.",
   "reports.summary.aboutProblem": "About the problem",
   "reports.summary.subTypeQuestion": "What type of {reportType}?",
   "reports.summary.submit": "Submit Report",

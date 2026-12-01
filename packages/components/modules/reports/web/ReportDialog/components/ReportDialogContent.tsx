@@ -1,6 +1,6 @@
 'use client'
 
-import { FC, Suspense, useMemo, useState } from 'react'
+import { FC, Suspense } from 'react'
 
 import {
   NegativeCheckMarkIcon,
@@ -10,84 +10,31 @@ import { useResponsive } from '@baseapp-frontend/design-system/hooks/web'
 
 import { Box, CircularProgress, Typography } from '@mui/material'
 import { FormattedMessage } from 'react-intl'
-import { useLazyLoadQuery } from 'react-relay'
 
-import { ReportTypeListQuery as ReportTypeListQueryType } from '../../../../../__generated__/ReportTypeListQuery.graphql'
-import {
-  OTHER_REPORT_TYPE_KEY,
-  REPORT_MESSAGES,
-  REPORT_STEPS,
-  ReportTypeListQuery,
-  ReportTypeNode,
-  ReportTypeSubTypeNode,
-  useReportCreateMutation,
-} from '../../../common'
-import { ReportDialogContentProps, ReportStep } from '../types'
+import { REPORT_MESSAGES, REPORT_STEPS, useReportFlow } from '../../../common'
+import { ReportDialogContentProps } from '../types'
 import ConfirmationStep from './ConfirmationStep'
 import SelectReportTypeStep from './SelectReportTypeStep'
 import SummaryStep from './SummaryStep'
 import TextStep from './TextStep'
 
 const ReportDialogContent: FC<ReportDialogContentProps> = ({ targetId, onClose: handleClose }) => {
-  const { allReportTypes } = useLazyLoadQuery<ReportTypeListQueryType>(ReportTypeListQuery, {
-    topLevelOnly: true,
-    targetObjectId: targetId,
-  })
-  const [currentStep, setCurrentStep] = useState<ReportStep>(REPORT_STEPS.report)
-  const [reportType, setReportType] = useState<ReportTypeNode>()
-  const [reportSubType, setReportSubType] = useState<ReportTypeSubTypeNode>()
-  const [reportText, setReportText] = useState('')
-
+  const {
+    currentStep,
+    setCurrentStep,
+    reportTypes,
+    subTypes,
+    reportType,
+    reportSubType,
+    reportText,
+    setReportText,
+    selectReportType,
+    selectReportSubType,
+    submitReport,
+    isMutationInFlight,
+    close: onClose,
+  } = useReportFlow({ targetId, onClose: handleClose })
   const smDown = useResponsive('down', 'sm')
-  const [commitMutation, isMutationInFlight] = useReportCreateMutation()
-  const reportTypes = useMemo(
-    () =>
-      allReportTypes?.edges
-        ?.filter((edge) => edge?.node)
-        .map((edge) => edge?.node)
-        .sort((a, b) => {
-          if (!a) return -1
-          if (!b) return 1
-          if (a.key === OTHER_REPORT_TYPE_KEY) return 1
-          if (b.key === OTHER_REPORT_TYPE_KEY) return -1
-          return a.key > b.key ? 1 : -1
-        }) || [],
-    [allReportTypes?.edges],
-  )
-  const subTypes = useMemo(
-    () => reportType?.subTypes?.edges?.filter((edge) => edge?.node).map((edge) => edge?.node) || [],
-    [reportType?.subTypes?.edges],
-  )
-
-  const onClose = () => {
-    handleClose()
-    setCurrentStep(REPORT_STEPS.report)
-  }
-
-  const handleReport = () => {
-    if (isMutationInFlight || !targetId || !reportType) {
-      return
-    }
-    commitMutation({
-      variables: {
-        input: {
-          reportSubject: reportText,
-          reportTypeId: reportType.id,
-          targetObjectId: targetId,
-        },
-      },
-      onCompleted: (response, errors) => {
-        if (!errors?.length && !response?.reportCreate?.errors?.length) {
-          setCurrentStep(REPORT_STEPS.confirmation)
-          return
-        }
-        onClose()
-      },
-      onError: () => {
-        onClose()
-      },
-    })
-  }
 
   const steps = [
     {
@@ -96,9 +43,8 @@ const ReportDialogContent: FC<ReportDialogContentProps> = ({ targetId, onClose: 
         <SelectReportTypeStep
           reportTypes={reportTypes}
           reportType={reportType}
-          setReportType={setReportType}
-          setCurrentStep={setCurrentStep}
-          setReportSubType={setReportSubType}
+          onSelectReportType={selectReportType}
+          onSelectReportSubType={selectReportSubType}
         />
       ),
     },
@@ -108,9 +54,8 @@ const ReportDialogContent: FC<ReportDialogContentProps> = ({ targetId, onClose: 
         <SelectReportTypeStep
           reportTypes={subTypes}
           reportType={reportType}
-          setReportType={setReportType}
-          setCurrentStep={setCurrentStep}
-          setReportSubType={setReportSubType}
+          onSelectReportType={selectReportType}
+          onSelectReportSubType={selectReportSubType}
           subType
         />
       ),
@@ -133,7 +78,7 @@ const ReportDialogContent: FC<ReportDialogContentProps> = ({ targetId, onClose: 
           reportSubType={reportSubType}
           reportText={reportText}
           isMutationInFlight={isMutationInFlight}
-          handleReport={handleReport}
+          handleReport={submitReport}
         />
       ),
     },

@@ -103,6 +103,7 @@
     "./profiles/native": "./modules/profiles/native/index.ts",
     "./reports/common": "./modules/reports/common/index.ts",
     "./reports/web": "./modules/reports/web/index.ts",
+    "./reports/native": "./modules/reports/native/index.ts",
     "./payments/web": "./modules/payments/web/index.ts",
     "./tests/common": "./modules/tests/common/index.ts",
     "./tests/web": "./modules/tests/web/index.ts",

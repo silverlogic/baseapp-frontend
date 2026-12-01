@@ -451,6 +451,7 @@
   "reports.alreadyReported": "Ya reportaste esto.",
   "reports.anonymousNotice": "Tu reporte es anónimo. Si alguien está en peligro inmediato, llama a los servicios de emergencia locales; no esperes.",
   "reports.confirmation.title": "Gracias por reportar {reportType}",
+  "reports.loadError": "No se pudieron cargar las opciones de reporte. Inténtalo de nuevo.",
   "reports.summary.aboutProblem": "Sobre el problema",
   "reports.summary.subTypeQuestion": "¿Qué tipo de {reportType}?",
   "reports.summary.submit": "Enviar reporte",

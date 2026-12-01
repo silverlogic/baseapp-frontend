@@ -6,12 +6,7 @@ import { useResponsive } from '@baseapp-frontend/design-system/hooks/web'
 import { Box, Divider, Typography } from '@mui/material'
 import { FormattedMessage } from 'react-intl'
 
-import {
-  REPORT_MESSAGES,
-  REPORT_STEPS,
-  ReportTypeNode,
-  ReportTypeSubTypeNode,
-} from '../../../common'
+import { REPORT_MESSAGES, ReportTypeNode, ReportTypeSubTypeNode } from '../../../common'
 import { TypeButton } from '../styled'
 import { SelectReportTypeStepProps } from '../types'
 
@@ -19,9 +14,8 @@ const SelectReportTypeStep: FC<SelectReportTypeStepProps> = ({
   reportTypes,
   reportType,
   subType = false,
-  setReportType,
-  setCurrentStep,
-  setReportSubType,
+  onSelectReportType,
+  onSelectReportSubType,
 }) => {
   const smDown = useResponsive('down', 'sm')
   const renderReportTypeButtons = (
@@ -34,16 +28,10 @@ const SelectReportTypeStep: FC<SelectReportTypeStepProps> = ({
         key={type?.id}
         onClick={() => {
           if (subType) {
-            setReportSubType(type as ReportTypeSubTypeNode)
-            setCurrentStep(REPORT_STEPS.text)
+            onSelectReportSubType(type as ReportTypeSubTypeNode)
             return
           }
-          setReportType(type as ReportTypeNode)
-          if ((type as ReportTypeNode)?.subTypes?.edges?.length) {
-            setCurrentStep(REPORT_STEPS.subTypes)
-            return
-          }
-          setCurrentStep(REPORT_STEPS.text)
+          onSelectReportType(type as ReportTypeNode)
         }}
         endIcon={<ChevronIcon position="right" />}
         sx={{ marginX: '-12px', width: 'calc(100% + 24px)' }}

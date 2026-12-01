@@ -451,6 +451,7 @@
   "reports.alreadyReported": "Você já denunciou isto.",
   "reports.anonymousNotice": "Sua denúncia é anônima. Se alguém estiver em perigo imediato, ligue para os serviços de emergência locais - não espere.",
   "reports.confirmation.title": "Obrigado por denunciar {reportType}",
+  "reports.loadError": "Não foi possível carregar as opções de denúncia. Tente novamente.",
   "reports.summary.aboutProblem": "Sobre o problema",
   "reports.summary.subTypeQuestion": "Que tipo de {reportType}?",
   "reports.summary.submit": "Enviar denúncia",

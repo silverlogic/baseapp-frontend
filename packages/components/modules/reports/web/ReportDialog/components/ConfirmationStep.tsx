@@ -15,8 +15,7 @@ const ConfirmationStep: FC<ConfirmationStepProps> = ({ reportType, onClose }) =>
     <>
       <Typography variant="h5" textAlign={smDown ? 'center' : 'left'}>
         <FormattedMessage
-          id="reports.confirmation.title"
-          defaultMessage="Thanks for reporting {reportType}"
+          {...REPORT_MESSAGES.confirmationTitle}
           values={{ reportType: reportType?.label }}
         />
       </Typography>
