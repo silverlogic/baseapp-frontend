@@ -5,7 +5,7 @@ import { useResponsive } from '@baseapp-frontend/design-system/hooks/web'
 import { Box, Button, Divider, Typography } from '@mui/material'
 import { FormattedMessage } from 'react-intl'
 
-import { REPORT_MESSAGES } from '../constants'
+import { REPORT_MESSAGES } from '../../../common'
 import { SummaryStepProps } from '../types'
 
 const SummaryStep: FC<SummaryStepProps> = ({
@@ -21,7 +21,7 @@ const SummaryStep: FC<SummaryStepProps> = ({
     <Box display="flex" flexDirection="column" gap={2}>
       <Typography variant="h5" textAlign={smDown ? 'center' : 'left'}>
         <FormattedMessage
-          id="profiles.report.summary.title"
+          id="reports.summary.title"
           defaultMessage="You're about to submit a report"
         />
       </Typography>
@@ -41,7 +41,7 @@ const SummaryStep: FC<SummaryStepProps> = ({
         <Box display="flex" flexDirection="column" gap={2}>
           <Typography variant="body2">
             <FormattedMessage
-              id="profiles.report.summary.subTypeQuestion"
+              id="reports.summary.subTypeQuestion"
               defaultMessage="What type of {reportType}?"
               values={{ reportType: reportType?.label }}
             />
@@ -53,17 +53,14 @@ const SummaryStep: FC<SummaryStepProps> = ({
       )}
       <Box display="flex" flexDirection="column" gap={1}>
         <Typography variant="body2">
-          <FormattedMessage
-            id="profiles.report.summary.aboutProblem"
-            defaultMessage="About the problem"
-          />
+          <FormattedMessage id="reports.summary.aboutProblem" defaultMessage="About the problem" />
         </Typography>
         <Typography variant="caption" color="text.secondary">
           {reportText}
         </Typography>
       </Box>
       <Button disabled={isMutationInFlight} onClick={handleReport} sx={{ marginTop: 2 }}>
-        <FormattedMessage id="profiles.report.summary.submit" defaultMessage="Submit Report" />
+        <FormattedMessage id="reports.summary.submit" defaultMessage="Submit Report" />
       </Button>
     </Box>
   )

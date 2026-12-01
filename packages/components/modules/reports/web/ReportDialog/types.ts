@@ -1,19 +1,18 @@
-import { ReportTypeListQuery as ReportTypeListQueryType } from '../../../../../__generated__/ReportTypeListQuery.graphql'
+import type { ReportTypeNode, ReportTypeSubTypeNode } from '../../common'
 
-export interface ReportButtonWithDialogProps {
+export type ReportStep = string
+
+export interface ReportDialogProps {
+  /** Relay id of the node being reported (any type implementing `ReportsInterface`). */
   targetId?: string
-  handleClose: () => void
+  open: boolean
+  onClose: () => void
 }
 
-export type AllReportTypes = NonNullable<ReportTypeListQueryType['response']['allReportTypes']>
-
-export type ReportType = NonNullable<AllReportTypes['edges'][number]>
-
-export type ReportTypeNode = NonNullable<ReportType['node']>
-
-export type ReportTypeSubType = NonNullable<ReportTypeNode['subTypes']['edges'][number]>
-
-export type ReportTypeSubTypeNode = ReportTypeSubType['node']
+export interface ReportDialogContentProps {
+  targetId?: string
+  onClose: () => void
+}
 
 export interface SelectReportTypeStepProps {
   reportTypes?:
@@ -22,14 +21,14 @@ export interface SelectReportTypeStepProps {
   reportType?: ReportTypeNode | ReportTypeSubTypeNode
   subType?: boolean
   setReportType: (reportType: ReportTypeNode) => void
-  setCurrentStep: (step: string) => void
+  setCurrentStep: (step: ReportStep) => void
   setReportSubType: (reportSubType: ReportTypeSubTypeNode) => void
 }
 
 export interface TextStepProps {
   reportText: string
   setReportText: (text: string) => void
-  setCurrentStep: (step: string) => void
+  setCurrentStep: (step: ReportStep) => void
 }
 
 export interface SummaryStepProps {

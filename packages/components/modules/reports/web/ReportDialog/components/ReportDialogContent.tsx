@@ -12,22 +12,28 @@ import { Box, CircularProgress, Typography } from '@mui/material'
 import { FormattedMessage } from 'react-intl'
 import { useLazyLoadQuery } from 'react-relay'
 
-import { ReportTypeListQuery as ReportTypeListQueryType } from '../../../../../../__generated__/ReportTypeListQuery.graphql'
-import { useReportCreateMutation } from '../../../../common/graphql/mutations/ReportCreate'
-import { ReportTypeListQuery } from '../../../../common/graphql/queries/ReportTypeList'
-import { REPORT_MESSAGES, STEPS } from '../constants'
-import { ReportButtonWithDialogProps, ReportTypeNode, ReportTypeSubTypeNode } from '../types'
+import { ReportTypeListQuery as ReportTypeListQueryType } from '../../../../../__generated__/ReportTypeListQuery.graphql'
+import {
+  OTHER_REPORT_TYPE_KEY,
+  REPORT_MESSAGES,
+  REPORT_STEPS,
+  ReportTypeListQuery,
+  ReportTypeNode,
+  ReportTypeSubTypeNode,
+  useReportCreateMutation,
+} from '../../../common'
+import { ReportDialogContentProps, ReportStep } from '../types'
 import ConfirmationStep from './ConfirmationStep'
 import SelectReportTypeStep from './SelectReportTypeStep'
 import SummaryStep from './SummaryStep'
 import TextStep from './TextStep'
 
-const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handleClose }) => {
+const ReportDialogContent: FC<ReportDialogContentProps> = ({ targetId, onClose: handleClose }) => {
   const { allReportTypes } = useLazyLoadQuery<ReportTypeListQueryType>(ReportTypeListQuery, {
     topLevelOnly: true,
     targetObjectId: targetId,
   })
-  const [currentStep, setCurrentStep] = useState(STEPS.report)
+  const [currentStep, setCurrentStep] = useState<ReportStep>(REPORT_STEPS.report)
   const [reportType, setReportType] = useState<ReportTypeNode>()
   const [reportSubType, setReportSubType] = useState<ReportTypeSubTypeNode>()
   const [reportText, setReportText] = useState('')
@@ -42,8 +48,8 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
         .sort((a, b) => {
           if (!a) return -1
           if (!b) return 1
-          if (a.key === 'other') return 1
-          if (b.key === 'other') return -1
+          if (a.key === OTHER_REPORT_TYPE_KEY) return 1
+          if (b.key === OTHER_REPORT_TYPE_KEY) return -1
           return a.key > b.key ? 1 : -1
         }) || [],
     [allReportTypes?.edges],
@@ -55,7 +61,7 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
 
   const onClose = () => {
     handleClose()
-    setCurrentStep(STEPS.report)
+    setCurrentStep(REPORT_STEPS.report)
   }
 
   const handleReport = () => {
@@ -70,9 +76,9 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
           targetObjectId: targetId,
         },
       },
-      onCompleted: (_, errors) => {
-        if (!errors) {
-          setCurrentStep(STEPS.confirmation)
+      onCompleted: (response, errors) => {
+        if (!errors?.length && !response?.reportCreate?.errors?.length) {
+          setCurrentStep(REPORT_STEPS.confirmation)
           return
         }
         onClose()
@@ -85,7 +91,7 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
 
   const steps = [
     {
-      name: STEPS.report,
+      name: REPORT_STEPS.report,
       content: (
         <SelectReportTypeStep
           reportTypes={reportTypes}
@@ -97,7 +103,7 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
       ),
     },
     {
-      name: STEPS.subTypes,
+      name: REPORT_STEPS.subTypes,
       content: (
         <SelectReportTypeStep
           reportTypes={subTypes}
@@ -110,7 +116,7 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
       ),
     },
     {
-      name: STEPS.text,
+      name: REPORT_STEPS.text,
       content: (
         <TextStep
           reportText={reportText}
@@ -120,7 +126,7 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
       ),
     },
     {
-      name: STEPS.summary,
+      name: REPORT_STEPS.summary,
       content: (
         <SummaryStep
           reportType={reportType}
@@ -132,14 +138,14 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
       ),
     },
     {
-      name: STEPS.confirmation,
+      name: REPORT_STEPS.confirmation,
       content: <ConfirmationStep reportType={reportType} onClose={onClose} />,
     },
   ]
 
   return (
     <Box display="flex" flexDirection="column" padding={smDown ? 2 : 4} gap={2}>
-      {currentStep === STEPS.confirmation ? (
+      {currentStep === REPORT_STEPS.confirmation ? (
         <Box
           display="flex"
           alignItems="center"
@@ -169,10 +175,7 @@ const ReportDialogContent: FC<ReportButtonWithDialogProps> = ({ targetId, handle
   )
 }
 
-const ReportDialogContentSuspended: FC<ReportButtonWithDialogProps> = ({
-  targetId,
-  handleClose,
-}) => (
+const ReportDialogContentSuspended: FC<ReportDialogContentProps> = (props) => (
   <Suspense
     fallback={
       <Box display="flex" alignItems="center" justifyContent="center" height="100%" padding={4}>
@@ -180,7 +183,7 @@ const ReportDialogContentSuspended: FC<ReportButtonWithDialogProps> = ({
       </Box>
     }
   >
-    <ReportDialogContent targetId={targetId} handleClose={handleClose} />
+    <ReportDialogContent {...props} />
   </Suspense>
 )
 
