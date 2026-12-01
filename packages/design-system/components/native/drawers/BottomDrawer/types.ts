@@ -3,7 +3,7 @@ import type { BottomSheetModal, BottomSheetModalProps } from '@gorhom/bottom-she
 export type BottomDrawerProps = {
   bottomDrawerRef: React.RefObject<BottomSheetModal | undefined>
   handleSheetChanges: (index: number) => void
-  snapPoints?: string[]
+  snapPoints?: Array<string | number>
   /** Render the body in a sheet-aware scroll view so long content scrolls instead of overflowing. */
   scrollable?: boolean
   /** Size the sheet to its content below the snap point; turn off to keep a fixed height while the content changes. */

@@ -14,6 +14,10 @@ export const ReportCreateMutationQuery = graphql`
           created
         }
       }
+      errors {
+        field
+        messages
+      }
     }
   }
 `
@@ -31,7 +35,7 @@ export const useReportCreateMutation = (): [
     commitMutation({
       ...config,
       onCompleted: (response, errors) => {
-        sendMutationErrorToast(undefined, errors)
+        sendMutationErrorToast(response?.reportCreate?.errors, errors)
         config?.onCompleted?.(response, errors)
       },
       onError: (error) => {
