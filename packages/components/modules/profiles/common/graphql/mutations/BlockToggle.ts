@@ -53,9 +53,11 @@ export const useBlockToggleMutation = ({
       ...config,
       onCompleted: (response, errors) => {
         const errorMessage = sendMutationErrorToast(response?.blockToggle?.errors, errors)
-        if (!errorMessage) {
+        // `target` and `isBlockedByMe` are nullable in the schema: toast only an explicit state.
+        const isBlockedByMe = response?.blockToggle?.target?.isBlockedByMe
+        if (!errorMessage && typeof isBlockedByMe === 'boolean') {
           sendToast(
-            response?.blockToggle?.target?.isBlockedByMe
+            isBlockedByMe
               ? intl.formatMessage(
                   { id: 'profiles.blockDialog.blockedToast', defaultMessage: '{name} is blocked' },
                   { name: targetName ?? '' },

@@ -67,6 +67,8 @@ const useReportFlow = ({ targetId, onClose }: UseReportFlowOptions): UseReportFl
   }
 
   const goBack = () => {
+    // A pending request submitted the current selection; keep it on screen until it settles.
+    if (isMutationInFlight) return
     switch (step) {
       case REPORT_STEPS.subTypes:
       case REPORT_STEPS.text:
@@ -96,8 +98,9 @@ const useReportFlow = ({ targetId, onClose }: UseReportFlowOptions): UseReportFl
           targetObjectId: targetId,
         },
       },
-      onCompleted: (_response, errors) => {
-        if (errors) {
+      onCompleted: (response, errors) => {
+        // Payload errors are toasted by the mutation hook; a rejected report is not a confirmation.
+        if (errors || response?.reportCreate?.errors?.length) {
           onClose()
           return
         }

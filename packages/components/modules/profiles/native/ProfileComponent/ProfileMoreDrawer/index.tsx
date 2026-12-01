@@ -19,7 +19,8 @@ import { PROFILE_ACTION_MESSAGES, PROFILE_TEST_IDS } from '../constants'
 import { createStyles } from './styles'
 import { ProfileMoreDrawerProps } from './types'
 
-const SNAP_POINTS = ['30%']
+/** Points, not a percentage: handle + two lists of 38-pt rows + divider must fit on short windows too. */
+const SNAP_POINTS = [280]
 
 /** The "More" sheet of another user's profile: Share profile · Block / Unblock profile · Report profile. */
 const ProfileMoreDrawer: FC<ProfileMoreDrawerProps> = ({

@@ -101,6 +101,23 @@ describe('useStartChatWithProfile', () => {
     expect(sendToastMock).toHaveBeenCalledWith('Network down', { type: 'error' })
   })
 
+  it('disposes a pending request on unmount and never navigates afterwards', () => {
+    const dispose = vi.fn()
+    commitMock.mockReturnValue({ dispose })
+    const onRoomReady = vi.fn()
+    const { result, unmount } = renderHook(() => useStartChatWithProfile({ onRoomReady }))
+
+    act(() => result.current.startChat('Profile:zoe'))
+    const config = commitMock.mock.calls[0][0]
+    unmount()
+
+    expect(dispose).toHaveBeenCalledTimes(1)
+    config.onCompleted({ chatRoomCreate: { room: { node: { id: 'ChatRoom:1' } } } }, null)
+    config.onError(new Error('late failure'))
+    expect(onRoomReady).not.toHaveBeenCalled()
+    expect(sendToastMock).not.toHaveBeenCalled()
+  })
+
   it('is a no-op without a current profile or a target', () => {
     currentProfileMock.current = null
     const { result } = renderHook(() => useStartChatWithProfile({ onRoomReady: vi.fn() }))

@@ -35,7 +35,12 @@ const BottomDrawerHeader: FC<BottomDrawerHeaderProps> = ({ title, onBack, testID
           <ChevronIcon width={16} height={16} color={theme.colors.object.high} />
         </Pressable>
       )}
-      <Text variant="caption" color="high" style={styles.title} numberOfLines={1}>
+      <Text
+        variant="caption"
+        color="high"
+        style={[styles.title, onBack && styles.titleWithBack]}
+        numberOfLines={1}
+      >
         {title}
       </Text>
     </View>

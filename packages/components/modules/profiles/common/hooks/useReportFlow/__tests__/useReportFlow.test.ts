@@ -152,12 +152,35 @@ describe('useReportFlow', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 
-  it('blocks submitting while the mutation is in flight', () => {
-    inFlightMock.current = true
-    const { result } = renderFlow()
+  it('closes without a confirmation when the payload itself carries errors', () => {
+    const onClose = vi.fn()
+    const { result } = renderFlow(onClose)
 
     act(() => result.current.selectReportType(OTHER))
     act(() => result.current.setReportText('Spam'))
+    act(() => result.current.submit())
+    act(() =>
+      commitMock.mock.calls[0][0].onCompleted(
+        { reportCreate: { report: null, errors: [{ field: 'target', messages: ['rejected'] }] } },
+        null,
+      ),
+    )
+
+    expect(result.current.step).toBe(REPORT_STEPS.text)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('blocks submitting and stepping back while the mutation is in flight', () => {
+    inFlightMock.current = true
+    const onClose = vi.fn()
+    const { result } = renderFlow(onClose)
+
+    act(() => result.current.selectReportType(ADULT))
+    act(() => result.current.selectReportSubType(PORNOGRAPHY))
     expect(result.current.canSubmit).toBe(false)
+
+    act(() => result.current.goBack())
+    expect(result.current.step).toBe(REPORT_STEPS.summary)
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

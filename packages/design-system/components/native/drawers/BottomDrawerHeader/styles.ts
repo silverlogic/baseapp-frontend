@@ -20,4 +20,8 @@ export const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
   },
+  // The back control is absolutely positioned (16 px at left 16), so inset the title past it on both sides.
+  titleWithBack: {
+    marginHorizontal: 40,
+  },
 })

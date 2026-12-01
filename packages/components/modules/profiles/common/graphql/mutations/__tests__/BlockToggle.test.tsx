@@ -68,6 +68,15 @@ describe('useBlockToggleMutation', () => {
     expect(sendToastMock).toHaveBeenCalledWith('Zoe Harris is unblocked', { type: 'info' })
   })
 
+  it('shows no state toast when the server returns no block state', () => {
+    const { result } = renderBlockToggle('Zoe Harris')
+    const onCompleted = commitAndComplete(result, { blockToggle: { target: null, errors: null } })
+    commitAndComplete(result, { blockToggle: { target: { isBlockedByMe: null }, errors: null } })
+
+    expect(sendToastMock).not.toHaveBeenCalled()
+    expect(onCompleted).toHaveBeenCalled()
+  })
+
   it('skips the success toast when the payload carries errors', () => {
     sendMutationErrorToastMock.mockReturnValue('Something went wrong')
     const { result } = renderBlockToggle('Zoe Harris')
