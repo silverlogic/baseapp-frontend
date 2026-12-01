@@ -5,6 +5,8 @@
  */
 export const buildProfileShareUrl = (baseUrl: string | undefined | null, path: string): string => {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
-  const normalizedBase = (baseUrl ?? '').trim().replace(/\/+$/, '')
+  let normalizedBase = (baseUrl ?? '').trim()
+  // Trim trailing slashes without a `/\/+$/` regex, which CodeQL flags as polynomial on untrusted input.
+  while (normalizedBase.endsWith('/')) normalizedBase = normalizedBase.slice(0, -1)
   return `${normalizedBase}${normalizedPath}`
 }
