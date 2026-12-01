@@ -1,5 +1,122 @@
 # @baseapp-frontend/authentication
 
+## 10.0.1
+
+### Patch Changes
+
+- Updated dependencies [12067e6]
+- Updated dependencies [1986d29]
+  - @baseapp-frontend/utils@4.5.1
+
+## 10.0.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/utils@4.5.0
+
+## 9.0.0
+
+### Minor Changes
+
+- db2d24d: Translate every web string to English, Spanish and Portuguese through react-intl.
+  - `components` and `design-system` web UI render all text via `formatMessage` with ids
+    namespaced per module; catalogs ship in `@baseapp-frontend/{components,design-system}/locales`.
+    Native code and shared `common/` code used by native are unchanged.
+  - Default prop strings (e.g. `cancelText`, `placeholder`, `title`) are now translated fallbacks;
+    passing the prop still overrides them.
+  - `utils`: `getZodMessages(intl)`, `ZOD_MESSAGE_DESCRIPTORS` and the `IntlFormatter` type.
+  - `authentication`: intl factories next to every validation schema
+    (`getLoginValidationSchema`, `getSignUpValidationSchema`, `getCodeValidationSchema`, …) and a
+    new `mfaFormOptions` option on `useLogin`. Existing schema constants are unchanged.
+  - Web components that render text now require an `IntlProvider` ancestor (the package test
+    providers include one). The provider ships only the `common.*` catalog: merge the
+    `locales` exports of `utils`, `design-system`, `components` (and `wagtail`) per locale with
+    the app's own and pass the `{ en, es, pt }` map through `additionalMessages`, otherwise
+    those strings fall back to English. Setup is documented in `packages/i18n/README.md`.
+
+### Patch Changes
+
+- Updated dependencies [db2d24d]
+  - @baseapp-frontend/utils@4.4.0
+
+## 8.0.0
+
+### Major Changes
+
+- 7fef43d: Upgrade zod from 3.25.7 to 4.6.7 and `@hookform/resolvers` from 5.0.1 to 5.9.2. zod 3 is affected
+  by CVE-2023-54404 (HIGH), which is only fixed in zod 4.6.6.
+
+  **Breaking:** the exported validation schemas are now zod 4 schemas, and the `validationSchema`
+  option of `useChangePassword`, `useResetPassword`, `useRecoverPassword`, `useRequestEmailChange` and
+  `useMfaActivateConfirm` expects a zod 4 schema. Consumers that build custom schemas or extend ours
+  (including a `zodResolver` passed through `formOptions`) must install zod 4. The `ZodType`-typed options are now typed
+  `z.ZodType<Form, Form>`, because zod 4 defaults a schema's input type to `unknown`. See the
+  [zod 4 migration guide](https://zod.dev/v4/changelog); the APIs this package uses (`min`, `max`,
+  `regex`, `email`, `nonempty`, `refine`, `{ message }`) work unchanged.
+
+### Patch Changes
+
+- Updated dependencies [f9c934f]
+- Updated dependencies [7fef43d]
+  - @baseapp-frontend/utils@4.3.1
+
+## 7.0.0
+
+### Minor Changes
+
+- 5a244bc: Support relative API addresses, so one web deployment can serve several hosts that each call the API on their own host (for example one subdomain per customer). Setting `NEXT_PUBLIC_API_BASE_URL=/v1`, `NEXT_PUBLIC_RELAY_ENDPOINT=/graphql` and `NEXT_PUBLIC_WS_RELAY_ENDPOINT=/graphql` makes the browser call the host the page is on, including the GraphQL websocket (`ws(s)://<page host>/graphql`, resolved at each connection attempt). Server-side calls (SSR, route handlers, middleware token refresh), which have no page address, go to the new server-only `INTERNAL_API_ORIGIN` (e.g. `http://web:8000`) and send the incoming request's host as `X-Forwarded-Host`, plus its `X-Forwarded-Proto` / `X-Forwarded-Protocol` when present, so the API knows which host the user is on; they throw a clear error when `INTERNAL_API_ORIGIN` is missing. This covers `baseAppFetch` (and with it Relay's `httpFetch` and `loadSerializableQuery`), the axios instances, `getAccessToken` and `preAuthenticateJWT` (both now take an optional `{ host }` to override the forwarded host). New helpers: `resolveApiUrl`, `resolveWebSocketUrl`, `getWebSocketClientUrl` and `isRelativeUrl`. Absolute addresses behave exactly as before, with no added headers, so existing projects need no change. The profile share link follows the same rule: a relative `NEXT_PUBLIC_APP_BASE_URL` (e.g. `/`) makes it use the host the user is on; absolute and unset values copy what they did before.
+
+### Patch Changes
+
+- Updated dependencies [5a244bc]
+  - @baseapp-frontend/utils@4.3.0
+
+## 6.0.1
+
+### Patch Changes
+
+- Updated dependencies [087d0b5]
+  - @baseapp-frontend/utils@4.2.1
+
+## 6.0.0
+
+### Patch Changes
+
+- Updated dependencies [007b2ae]
+  - @baseapp-frontend/utils@4.2.0
+
+## 5.1.3
+
+### Patch Changes
+
+- Fix `useJWTUser` throwing `MISSING_COOKIE_STORE_ERROR` on mobile (and any web build that does not mount a `<CookieProvider>`). The hook now reads the access token via the new `useOptionalCookie()` from `@baseapp-frontend/utils`, which falls back to the platform-aware `getToken()` (mobile → `expo-secure-store`) outside a provider. Web behavior is unchanged — the SSR-seeded cookie still drives first-paint user data when `<CookieProvider>` is mounted.
+- Updated dependencies
+  - @baseapp-frontend/utils@4.0.9
+
+## 5.1.2
+
+### Patch Changes
+
+- Fix cross-request data leak by removing the module-level singleton from the current-profile store — the store is now created fresh per `CurrentProfileProvider` mount.
+- `useJWTUser` now reads the access token from `useCookie()` context instead of `getToken()`, so first-paint user data on logged-in renders flows through the seed cookie passed by the dynamic-layout. A `<CookieProvider>` ancestor is required (already provided by the template's `RootLayout`).
+- Remove the unused `getCurrentProfileFromStore`, `setCurrentProfileInStore`, `updateProfileIfActiveInStore`, `resetProfileStore`, and `getProfileStore` exports — `useCurrentProfile()` and the hook setters are unchanged.
+- Updated dependencies
+  - @baseapp-frontend/utils@4.0.8
+
+## 5.1.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/utils@4.0.7
+
+## 5.1.0
+
+### Minor Changes
+
+- Added the useRequestEmailChange hook and some icons and ilustrations
+
 ## 5.0.7
 
 ### Patch Changes

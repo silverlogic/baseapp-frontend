@@ -1,5 +1,8 @@
 // exports web messages components
 
+export { default as AddContactToGroupDialog } from './AddContactToGroupDialog'
+export type * from './AddContactToGroupDialog/types'
+
 export { default as AllChatRoomsList } from './AllChatRoomsList'
 export type * from './AllChatRoomsList/types'
 
@@ -27,5 +30,5 @@ export type * from './MessageUpdate/types'
 export { default as SendMessage } from './SendMessage'
 export type * from './SendMessage/types'
 
-export { default as SingleChatCreate } from './SingleChatCreate'
-export type * from './SingleChatCreate/types'
+export { default as ChatCreate } from './ChatCreate'
+export type * from './ChatCreate/types'

@@ -3,19 +3,21 @@ import { FC } from 'react'
 import { PinIcon } from '@baseapp-frontend/design-system/components/web/icons'
 
 import { Typography } from '@mui/material'
+import { FormattedMessage } from 'react-intl'
 
+import { BadgeContainer } from './styled'
 import { CommentPinnedBadgeProps } from './types'
 
 const CommentPinnedBadge: FC<CommentPinnedBadgeProps> = ({ isPinned }) => {
   if (!isPinned) return null
 
   return (
-    <div className="grid grid-cols-[repeat(2,max-content)] items-center gap-1">
+    <BadgeContainer>
       <PinIcon />
       <Typography variant="body2" color="text.secondary">
-        Pinned
+        <FormattedMessage id="comments.pinned.badge" defaultMessage="Pinned" />
       </Typography>
-    </div>
+    </BadgeContainer>
   )
 }
 

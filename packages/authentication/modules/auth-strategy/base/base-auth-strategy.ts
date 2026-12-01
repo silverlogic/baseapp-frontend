@@ -1,3 +1,4 @@
+import type { ResolveApiUrlOptions } from '@baseapp-frontend/utils/functions/api/resolveApiUrl/types'
 import type { JWTResponse } from '@baseapp-frontend/utils/types/jwt'
 
 import type {
@@ -7,15 +8,15 @@ import type {
   RegisterRequest,
   ResetPasswordRequest,
 } from '../../../types/auth'
-import type { AuthError, AuthResult, AuthStrategy, AuthStrategyId } from '../types'
+import type { AuthError, AuthResult, AuthStrategy, AuthStrategyId, SessionMaterial } from '../types'
 
 export abstract class BaseAuthStrategy implements AuthStrategy {
   abstract readonly id: AuthStrategyId
 
   abstract login(input: LoginRequest): Promise<AuthResult>
   abstract signUp(input: RegisterRequest): Promise<AuthResult>
-  preAuthenticate?(_token: string): Promise<JWTResponse>
-  abstract logout(): Promise<void>
+  preAuthenticate?(_token: string, _options?: ResolveApiUrlOptions): Promise<JWTResponse>
+  abstract logout(session?: Pick<SessionMaterial, 'accessToken' | 'sessionToken'>): Promise<void>
   abstract recoverPassword(input: ForgotPasswordRequest): Promise<void>
   abstract resetPassword(input: ResetPasswordRequest): Promise<void>
   abstract changePassword(input: ChangePasswordRequest): Promise<void>

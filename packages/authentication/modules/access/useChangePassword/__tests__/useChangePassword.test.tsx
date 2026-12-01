@@ -5,9 +5,9 @@ import { z } from 'zod'
 import { withAuthenticationTestProviders } from '../../../tests/utils'
 import useChangePassword from '../index'
 
-const mockChangePassword = jest.fn()
+const mockChangePassword = vi.fn()
 
-jest.mock('../../../auth-strategy/factory', () => ({
+vi.mock('../../../auth-strategy/factory', async () => ({
   getActiveAuthModule: () => ({
     strategy: {
       changePassword: mockChangePassword,

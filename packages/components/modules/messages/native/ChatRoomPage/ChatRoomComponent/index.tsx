@@ -6,21 +6,17 @@ import { View } from '@baseapp-frontend/design-system/components/native/views'
 import { useNotification } from '@baseapp-frontend/utils'
 import { useAppStateSubscription } from '@baseapp-frontend/utils/hooks/useAppStateSubscription'
 
-import { useRouter } from 'expo-router'
+import { type Href, useRouter } from 'expo-router'
+import { useIntl } from 'react-intl'
 import { useFragment, useLazyLoadQuery, useRefetchableFragment } from 'react-relay'
 
 import { ChatRoomFragment$key } from '../../../../../__generated__/ChatRoomFragment.graphql'
 import { ChatRoomFragmentRefetchQuery } from '../../../../../__generated__/ChatRoomFragmentRefetchQuery.graphql'
 import { ChatRoomQuery as ChatRoomQueryType } from '../../../../../__generated__/ChatRoomQuery.graphql'
-import { MembersListFragment$data } from '../../../../../__generated__/MembersListFragment.graphql'
 import { RoomTitleFragment$key } from '../../../../../__generated__/RoomTitleFragment.graphql'
 import { TitleFragment$key } from '../../../../../__generated__/TitleFragment.graphql'
-import {
-  ChatRoomQuery,
-  TitleFragment,
-  useArchiveChatRoomMutation,
-  useCheckIsAdmin,
-} from '../../../common'
+import { getProfilePath } from '../../../../__shared__/common'
+import { ChatRoomQuery, TitleFragment, useArchiveChatRoomMutation } from '../../../common'
 import { ChatRoomFragment } from '../../../common/graphql/fragments/ChatRoom'
 import { RoomTitleFragment } from '../../../common/graphql/fragments/RoomTitle'
 import { LeaveGroupDialog } from '../../__shared__/LeaveGroupDialog'
@@ -36,6 +32,7 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
   const [commit, isMutationInFlight] = useArchiveChatRoomMutation()
   const { currentProfile } = useCurrentProfile()
   const { sendToast } = useNotification()
+  const intl = useIntl()
 
   const chatRoomRef = useLazyLoadQuery<ChatRoomQueryType>(
     ChatRoomQuery,
@@ -58,14 +55,18 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
   useEffect(() => {
     if (!data) {
       router.back()
-      sendToast('Error loading chat room', {
-        type: 'error',
-      })
+      sendToast(
+        intl.formatMessage({
+          id: 'messages.chatRoom.loadError',
+          defaultMessage: 'Error loading chat room',
+        }),
+        { type: 'error' },
+      )
     }
-  }, [data, router, sendToast])
+  }, [data, router, sendToast, intl])
   const roomHeader = useFragment(TitleFragment, data as TitleFragment$key)
-  const { participants } = useFragment<RoomTitleFragment$key>(RoomTitleFragment, roomHeader)
-  const { isSoleAdmin } = useCheckIsAdmin(participants as MembersListFragment$data['participants'])
+  const roomTitle = useFragment<RoomTitleFragment$key>(RoomTitleFragment, roomHeader)
+  const isSoleAdmin = roomTitle?.isSoleAdmin
 
   if (!data) {
     return null
@@ -76,7 +77,15 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
       router.push(`/group-details/${roomId}`)
       return
     }
-    console.log('Not implemented yet.')
+    router.push(`/single-chat-details/${roomId}`)
+  }
+
+  const handleGoToProfile = () => {
+    const profilePath = getProfilePath(
+      roomTitle?.otherParticipant?.profile?.urlPath?.path,
+      roomTitle?.otherParticipant?.profile?.id,
+    )
+    if (profilePath) router.push(profilePath as Href)
   }
 
   const renderTitleComponent = () => (
@@ -114,7 +123,7 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
           profileId={currentProfile?.id}
           roomId={roomId}
           removingParticipantId={currentProfile?.id}
-          isSoleAdmin={isSoleAdmin}
+          isSoleAdmin={isSoleAdmin ?? false}
         />
       )}
       <ChatRoomOptions
@@ -125,7 +134,7 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
         handleArchiveChat={handleArchiveChat}
         isArchiveMutationInFlight={isMutationInFlight}
         handleChatDetails={handleChatDetails}
-        handleGoToProfile={() => console.log('Not implemented.')}
+        handleGoToProfile={handleGoToProfile}
         handleDeleteChat={handleDeleteChat}
       />
     </>

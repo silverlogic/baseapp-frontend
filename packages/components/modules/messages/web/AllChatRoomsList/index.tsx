@@ -14,8 +14,9 @@ import { LoadingState } from '@baseapp-frontend/design-system/components/web/dis
 import { Iconify } from '@baseapp-frontend/design-system/components/web/images'
 import { Searchbar as DefaultSearchbar } from '@baseapp-frontend/design-system/components/web/inputs'
 
-import { Box, Button, CircularProgress, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Button, Tab, Tabs, Typography } from '@mui/material'
 import { useForm } from 'react-hook-form'
+import { FormattedMessage, useIntl } from 'react-intl'
 import { Virtuoso } from 'react-virtuoso'
 
 import { RoomsListFragment$key } from '../../../../__generated__/RoomsListFragment.graphql'
@@ -24,7 +25,7 @@ import { useChatRoom, useRoomListSubscription, useRoomsList } from '../../common
 import DefaultChatRoomItem from './ChatRoomItem'
 import DefaultEmptyChatRoomsState from './EmptyChatRoomsState'
 import { CHAT_TAB_LABEL, CHAT_TAB_VALUES } from './constants'
-import { Header, MainContainer } from './styled'
+import { CenteredProgress, Header, MainContainer } from './styled'
 import { AllChatRoomsListProps, ChatRoomNode, ChatTabValues } from './types'
 
 const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
@@ -37,6 +38,7 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
   EmptyChatRoomsState = DefaultEmptyChatRoomsState,
   VirtuosoProps = {},
 }) => {
+  const intl = useIntl()
   const [tab, setTab] = useState<ChatTabValues>(CHAT_TAB_VALUES.active)
   const [renderList, setRenderList] = useState<boolean>(true)
 
@@ -50,6 +52,7 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
 
   const isInArchivedTab = tab === CHAT_TAB_VALUES.archived
   const isInUnreadTab = tab === CHAT_TAB_VALUES.unread
+  const isInGroupTab = tab === CHAT_TAB_VALUES.groups
   const searchValue = watch('search')
 
   const handleSearchChange: ChangeEventHandler<HTMLInputElement> = (e) => {
@@ -60,6 +63,7 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
           q: value,
           unreadMessages: isInUnreadTab,
           archived: isInArchivedTab,
+          isGroup: isInGroupTab ? true : null,
         },
         { fetchPolicy: 'network-only' },
       )
@@ -74,6 +78,7 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
           q: '',
           unreadMessages: isInUnreadTab,
           archived: isInArchivedTab,
+          isGroup: isInGroupTab ? true : null,
         },
         { fetchPolicy: 'network-only' },
       )
@@ -89,6 +94,7 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
           q: searchValue,
           unreadMessages: newTab === CHAT_TAB_VALUES.unread,
           archived: newTab === CHAT_TAB_VALUES.archived,
+          isGroup: newTab === CHAT_TAB_VALUES.groups ? true : null,
         },
         { fetchPolicy: 'network-only' },
       )
@@ -136,19 +142,26 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
       <LoadingState
         sx={{ paddingTop: 3, paddingBottom: 1 }}
         CircularProgressProps={{ size: 15 }}
-        aria-label="loading more rooms"
+        aria-label={intl.formatMessage({
+          id: 'messages.chatRoomsList.loadingMore',
+          defaultMessage: 'loading more rooms',
+        })}
       />
     )
   }
 
-  const renderTabLabel = (tabValue: ChatTabValues) => (
-    <Box display="grid" gap={1} gridTemplateColumns="1fr min-content" alignItems="center">
-      <Typography variant="subtitle2" color="text.primary">
-        {CHAT_TAB_LABEL[tabValue]}
-      </Typography>
-      {isRefetchPending && tab === tabValue && <CircularProgress size={15} />}
-    </Box>
-  )
+  const renderTabLabel = (tabValue: ChatTabValues) => {
+    const isLoadingTab = isRefetchPending && tab === tabValue
+
+    return (
+      <Box sx={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+        <Typography variant="subtitle2" color="text.primary" sx={{ opacity: isLoadingTab ? 0 : 1 }}>
+          <FormattedMessage {...CHAT_TAB_LABEL[tabValue]} />
+        </Typography>
+        {isLoadingTab && <CenteredProgress size={15} aria-hidden="true" />}
+      </Box>
+    )
+  }
 
   const renderListContent = () => {
     const hasEmptyStates = !isPending && chatRooms.length === 0
@@ -164,9 +177,9 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
   return (
     <>
       <Header>
-        <Box display="grid" width="100%" gridTemplateColumns="auto min-content" gap={1}>
+        <Box display="grid" width="100%" gridTemplateColumns="auto max-content" gap={1}>
           <Typography variant="h4" component="span">
-            Messages
+            <FormattedMessage id="messages.chatRoomsList.title" defaultMessage="Messages" />
           </Typography>
           <Button
             variant="contained"
@@ -174,7 +187,7 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
             startIcon={<Iconify icon="mingcute:add-line" />}
             onClick={onHeaderClick}
           >
-            New
+            <FormattedMessage id="messages.chatRoomsList.new" defaultMessage="New" />
           </Button>
         </Box>
       </Header>
@@ -217,6 +230,7 @@ const AllChatRoomsList: FC<AllChatRoomsListProps> = ({
         >
           <Tab label={renderTabLabel(CHAT_TAB_VALUES.active)} value={CHAT_TAB_VALUES.active} />
           <Tab label={renderTabLabel(CHAT_TAB_VALUES.unread)} value={CHAT_TAB_VALUES.unread} />
+          <Tab label={renderTabLabel(CHAT_TAB_VALUES.groups)} value={CHAT_TAB_VALUES.groups} />
           <Tab label={renderTabLabel(CHAT_TAB_VALUES.archived)} value={CHAT_TAB_VALUES.archived} />
         </Tabs>
         {renderListContent()}

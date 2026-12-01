@@ -1,12 +1,14 @@
 'use client'
 
-import { forwardRef } from 'react'
+import { forwardRef, useMemo } from 'react'
 
 import { useCurrentProfile } from '@baseapp-frontend/authentication'
 import { setFormRelayErrors, useNotification } from '@baseapp-frontend/utils'
 
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Box } from '@mui/material'
 import { useForm } from 'react-hook-form'
+import { useIntl } from 'react-intl'
 import { ConnectionHandler } from 'react-relay'
 
 import {
@@ -14,8 +16,14 @@ import {
   SOCIAL_UPSERT_FORM_VALIDATION_SCHEMA,
   SocialUpsertForm,
 } from '../../../__shared__/common'
-import { SocialInput as DefaultSocialInput } from '../../../__shared__/web'
+import {
+  SocialInput as DefaultSocialInput,
+  useFormMentions,
+  withMentionsInSocialInputProps,
+} from '../../../__shared__/web'
 import { MESSAGE_TYPE, useSendMessageMutation } from '../../common'
+import useMessageDraft from '../../common/useMessageDraft'
+import { LOCAL_STORAGE_MESSAGE_DRAFT_STORAGE } from './constants'
 import { SendMessageProps } from './types'
 
 let nextClientMutationId = 0
@@ -74,15 +82,45 @@ let nextClientMutationId = 0
  * ```
  */
 const SendMessage = forwardRef<HTMLInputElement, SendMessageProps>(
-  ({ roomId, SocialInput = DefaultSocialInput, SocialInputProps = {} }, ref) => {
+  (
+    { roomId, SocialInput = DefaultSocialInput, SocialInputProps = {}, disableMentions = true },
+    ref,
+  ) => {
+    const intl = useIntl()
     const { currentProfile } = useCurrentProfile()
     const { sendToast } = useNotification()
+    const sendErrorToast = () =>
+      sendToast(
+        intl.formatMessage({
+          id: 'messages.sendMessage.errorToast',
+          defaultMessage: 'Your last message could not be sent. Please try again.',
+        }),
+        { type: 'error' },
+      )
 
     const form = useForm<SocialUpsertForm>({
       defaultValues: DEFAULT_SOCIAL_UPSERT_FORM_VALUES,
       resolver: zodResolver(SOCIAL_UPSERT_FORM_VALIDATION_SCHEMA),
     })
+    const { setValue } = form
+    // the unsent message is kept per room in localStorage, so it survives switching rooms and reloads
+    const { clearDraft } = useMessageDraft({
+      form,
+      roomId,
+      profileId: currentProfile?.id,
+      storage: LOCAL_STORAGE_MESSAGE_DRAFT_STORAGE,
+    })
     const [commitMutation, isMutationInFlight] = useSendMessageMutation()
+
+    const { mentions } = useFormMentions<SocialUpsertForm>({
+      setValue,
+      disabled: disableMentions,
+    })
+
+    const mergedSocialInputProps = useMemo(
+      () => withMentionsInSocialInputProps(SocialInputProps, mentions),
+      [SocialInputProps, mentions],
+    )
 
     const onSubmit = (data: SocialUpsertForm) => {
       if (isMutationInFlight || !currentProfile) return
@@ -127,30 +165,31 @@ const SendMessage = forwardRef<HTMLInputElement, SendMessageProps>(
         onCompleted: (response, errors) => {
           if (errors) {
             // TODO: handle errors
-            sendToast('Your last message could not be sent. Please try again.', { type: 'error' })
+            sendErrorToast()
           }
           const mutationErrors = response?.chatRoomSendMessage?.errors
-          if (mutationErrors) {
+          if (mutationErrors?.length) {
             setFormRelayErrors(form, mutationErrors)
-            sendToast('Your last message could not be sent. Please try again.', { type: 'error' })
+            sendErrorToast()
           }
         },
         // TODO: handle errors
-        onError: () => {
-          sendToast('Your last message could not be sent. Please try again.', { type: 'error' })
-        },
+        onError: sendErrorToast,
       })
       form.reset()
+      clearDraft()
     }
 
     return (
-      <SocialInput
-        ref={ref}
-        form={form}
-        submit={onSubmit}
-        isLoading={isMutationInFlight}
-        {...SocialInputProps}
-      />
+      <Box paddingRight={2}>
+        <SocialInput
+          ref={ref}
+          form={form}
+          submit={onSubmit}
+          isLoading={isMutationInFlight}
+          {...mergedSocialInputProps}
+        />
+      </Box>
     )
   },
 )

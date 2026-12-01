@@ -7,10 +7,10 @@ import type { AuthResult } from '../../../auth-strategy/types'
 import { withAuthenticationTestProviders } from '../../../tests/utils'
 import useLogin from '../index'
 
-const mockLogin = jest.fn()
-const mockWriteSession = jest.fn().mockResolvedValue(undefined)
+const mockLogin = vi.fn()
+const mockWriteSession = vi.fn().mockResolvedValue(undefined)
 
-jest.mock('../../../auth-strategy/factory', () => ({
+vi.mock('../../../auth-strategy/factory', async () => ({
   getActiveAuthModule: () => ({
     strategy: {
       login: mockLogin,
@@ -18,7 +18,7 @@ jest.mock('../../../auth-strategy/factory', () => ({
   }),
 }))
 
-jest.mock('../../../../session/client', () => ({
+vi.mock('../../../../session/client', async () => ({
   getSessionService: () => ({
     write: mockWriteSession,
   }),

@@ -9,9 +9,15 @@ import { withAuthenticationTestProviders } from '../../../tests/utils'
 import useSignUp from '../index'
 import request from './fixtures/request.json'
 
-const mockSignUp = jest.fn()
+const mockSignUp = vi.fn()
+const mockWriteSession = vi.fn().mockResolvedValue(undefined)
 
-jest.mock('../../../auth-strategy/factory', () => ({
+vi.mock('../../useLogin/login-success-handler', async () => ({
+  ...(await vi.importActual('../../useLogin/login-success-handler')),
+  writeSessionFromAuthResult: (...args: unknown[]) => mockWriteSession(...args),
+}))
+
+vi.mock('../../../auth-strategy/factory', async () => ({
   getActiveAuthModule: () => ({
     strategy: {
       signUp: mockSignUp,
@@ -28,6 +34,29 @@ const successResult: AuthResult = {
 describe('useSignUp', () => {
   afterEach(() => {
     mockSignUp.mockReset()
+    mockWriteSession.mockClear()
+  })
+
+  test('persists the session sign-up returns, so no second login is needed', async () => {
+    const loggedInResult: AuthResult = {
+      ...successResult,
+      session: {
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        sessionToken: 'session-token',
+        user: null,
+      },
+    }
+    mockSignUp.mockResolvedValueOnce(loggedInResult)
+
+    const { result } = renderHook(
+      () => useSignUp({ formOptions: { defaultValues: request }, useNameField: true }),
+      { wrapper: withAuthenticationTestProviders(ComponentWithProviders) },
+    )
+
+    await result.current.form.handleSubmit()
+
+    expect(mockWriteSession).toHaveBeenCalledWith(loggedInResult)
   })
 
   test('should call strategy.signUp and run onSuccess', async () => {

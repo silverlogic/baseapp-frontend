@@ -5,9 +5,9 @@ import { z } from 'zod'
 import { withAuthenticationTestProviders } from '../../../tests/utils'
 import useResetPassword from '../index'
 
-const mockResetPassword = jest.fn()
+const mockResetPassword = vi.fn()
 
-jest.mock('../../../auth-strategy/factory', () => ({
+vi.mock('../../../auth-strategy/factory', async () => ({
   getActiveAuthModule: () => ({
     strategy: {
       resetPassword: mockResetPassword,

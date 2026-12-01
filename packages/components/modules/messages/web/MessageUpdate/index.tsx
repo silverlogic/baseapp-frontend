@@ -1,18 +1,24 @@
 'use client'
 
-import { FC, useEffect, useRef } from 'react'
+import { FC, useEffect, useMemo, useRef } from 'react'
 
 import { setFormRelayErrors } from '@baseapp-frontend/utils'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useIntl } from 'react-intl'
 
 import {
   SOCIAL_UPSERT_FORM,
   SOCIAL_UPSERT_FORM_VALIDATION_SCHEMA,
   SocialUpsertForm,
 } from '../../../__shared__/common'
-import { SocialInput as DefaultSocialInput, UpdateSubmitActions } from '../../../__shared__/web'
+import {
+  SocialInput as DefaultSocialInput,
+  UpdateSubmitActions,
+  useFormMentions,
+  withMentionsInSocialInputProps,
+} from '../../../__shared__/web'
 import { useMessageUpdateMutation } from '../../common/graphql/mutations/MessageUpdate'
 import { MessageUpdateProps } from './types'
 
@@ -76,15 +82,28 @@ const MessageUpdate: FC<MessageUpdateProps> = ({
   onCancel,
   SocialInput = DefaultSocialInput,
   SocialInputProps = {},
+  disableMentions = true,
 }) => {
+  const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
 
   const form = useForm<SocialUpsertForm>({
-    defaultValues: { body: message.content ?? '' },
+    defaultValues: { body: message.content ?? '', mentionedProfileIds: [] },
     resolver: zodResolver(SOCIAL_UPSERT_FORM_VALIDATION_SCHEMA),
   })
+  const { setValue } = form
 
   const [commitUpdate, isMutationInFlight] = useMessageUpdateMutation()
+
+  const { mentions } = useFormMentions<SocialUpsertForm>({
+    setValue,
+    disabled: disableMentions,
+  })
+
+  const mergedSocialInputProps = useMemo(
+    () => withMentionsInSocialInputProps(SocialInputProps, mentions),
+    [SocialInputProps, mentions],
+  )
 
   const onSubmit = async (data: SocialUpsertForm) => {
     if (isMutationInFlight) return
@@ -141,10 +160,16 @@ const MessageUpdate: FC<MessageUpdateProps> = ({
         handleEditCancel,
         formId: 'message-update',
         disabled: isMutationInFlight,
-        ariaLabel: 'save message edit',
-        cancelAriaLabel: 'cancel message edit',
+        ariaLabel: intl.formatMessage({
+          id: 'messages.messageUpdate.saveAriaLabel',
+          defaultMessage: 'save message edit',
+        }),
+        cancelAriaLabel: intl.formatMessage({
+          id: 'messages.messageUpdate.cancelAriaLabel',
+          defaultMessage: 'cancel message edit',
+        }),
       }}
-      {...SocialInputProps}
+      {...mergedSocialInputProps}
     />
   )
 }

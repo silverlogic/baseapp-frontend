@@ -108,6 +108,13 @@ export function mapLoginResponse(response: AllAuthLoginResponse): AuthResult {
 }
 
 export function mapSignUpResponse(response: AllAuthSignupResponse): AuthResult {
+  // A sign-up that logs the user straight in returns the same tokens as a login, so map it like
+  // one and let the caller persist the session instead of logging in a second time.
+  const loginResponse = response as unknown as AllAuthLoginResponse
+  if (loginResponse.meta?.accessToken) {
+    return mapLoginResponse(loginResponse)
+  }
+
   return {
     kind: 'success',
     rawResponse: response,

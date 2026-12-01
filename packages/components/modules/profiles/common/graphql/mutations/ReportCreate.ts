@@ -1,5 +1,6 @@
 import { useNotification } from '@baseapp-frontend/utils'
 
+import { useIntl } from 'react-intl'
 import { UseMutationConfig, graphql, useMutation } from 'react-relay'
 
 import { ReportCreateMutation } from '../../../../../__generated__/ReportCreateMutation.graphql'
@@ -24,19 +25,24 @@ export const useReportCreateMutation = (): [
   const [commitMutation, isMutationInFlight] =
     useMutation<ReportCreateMutation>(ReportCreateMutationQuery)
 
-  const { sendToast } = useNotification()
+  const { sendMutationErrorToast, sendToast } = useNotification()
+  const intl = useIntl()
   const commit = (config: UseMutationConfig<ReportCreateMutation>) => {
     commitMutation({
       ...config,
       onCompleted: (response, errors) => {
-        errors?.forEach((error) => {
-          sendToast(error.message, { type: 'error' })
-        })
+        sendMutationErrorToast(undefined, errors)
         config?.onCompleted?.(response, errors)
       },
       onError: (error) => {
         if (error.message.includes('duplicate key value violates unique constraint')) {
-          sendToast('You have already reported this profile.', { type: 'error' })
+          sendToast(
+            intl.formatMessage({
+              id: 'profiles.report.alreadyReported',
+              defaultMessage: 'You have already reported this profile.',
+            }),
+            { type: 'error' },
+          )
         } else {
           sendToast(error.message, { type: 'error' })
         }

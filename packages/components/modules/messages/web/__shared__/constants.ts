@@ -1,36 +1,89 @@
-import { z } from 'zod'
+import { IntlShape, defineMessages } from 'react-intl'
+import z from 'zod'
 
-import { CreateOrEditGroup, TitleAndImage } from './types'
+import {
+  CREATE_OR_EDIT_GROUP_FORM_VALUE,
+  DEFAULT_CREATE_OR_EDIT_GROUP_FORM_VALIDATION,
+} from '../../common/constants'
 
-export const CREATE_OR_EDIT_GROUP_FORM_VALUE: Record<
-  keyof CreateOrEditGroup,
-  keyof CreateOrEditGroup
-> &
-  Record<keyof TitleAndImage, keyof TitleAndImage> = {
-  title: 'title',
-  participants: 'participants',
-  addParticipants: 'addParticipants',
-  removeParticipants: 'removeParticipants',
-  image: 'image',
-}
-
-export const DEFAULT_CREATE_OR_EDIT_GROUP_FORM_VALUE: CreateOrEditGroup = {
-  title: '',
-  addParticipants: [],
-  participants: [],
-  removeParticipants: [],
-  image: '',
-}
-
-export const DEFAULT_CREATE_OR_EDIT_GROUP_FORM_VALIDATION = z.object({
-  [CREATE_OR_EDIT_GROUP_FORM_VALUE.title]: z
-    .string()
-    .min(1, { message: 'Please enter a title' })
-    .max(20, { message: "Title can't be more than 20 characters" }),
-  [CREATE_OR_EDIT_GROUP_FORM_VALUE.addParticipants]: z.array(z.any()),
-  [CREATE_OR_EDIT_GROUP_FORM_VALUE.participants]: z
-    .array(z.any())
-    .min(1, { message: 'Please select at least one member' }),
-  [CREATE_OR_EDIT_GROUP_FORM_VALUE.removeParticipants]: z.array(z.any()),
-  [CREATE_OR_EDIT_GROUP_FORM_VALUE.image]: z.any(),
+export const SHARED_MESSAGES = defineMessages({
+  somethingWentWrong: {
+    id: 'messages.shared.somethingWentWrong',
+    defaultMessage: 'Something went wrong',
+  },
+  memberCount: {
+    id: 'messages.shared.memberCount',
+    defaultMessage: '{count, plural, one {# member} other {# members}}',
+  },
+  deletedUser: {
+    id: 'messages.shared.deletedUser',
+    defaultMessage: 'Deleted User',
+  },
+  archiveChat: {
+    id: 'messages.shared.archiveChat',
+    defaultMessage: 'Archive Chat',
+  },
+  unarchiveChat: {
+    id: 'messages.shared.unarchiveChat',
+    defaultMessage: 'Unarchive Chat',
+  },
+  returnToChatRooms: {
+    id: 'messages.shared.returnToChatRooms',
+    defaultMessage: 'return to existing chat rooms',
+  },
+  loadingMoreProfiles: {
+    id: 'messages.shared.loadingMoreProfiles',
+    defaultMessage: 'loading more profiles',
+  },
+  seeProfile: {
+    id: 'messages.shared.seeProfile',
+    defaultMessage: 'See Profile',
+  },
+  leaveGroup: {
+    id: 'messages.shared.leaveGroup',
+    defaultMessage: 'Leave Group',
+  },
+  contactDetails: {
+    id: 'messages.shared.contactDetails',
+    defaultMessage: 'Contact Details',
+  },
+  members: {
+    id: 'messages.shared.members',
+    defaultMessage: 'Members',
+  },
+  remove: {
+    id: 'messages.shared.remove',
+    defaultMessage: 'Remove',
+  },
+  addMember: {
+    id: 'messages.shared.addMember',
+    defaultMessage: 'Add Member',
+  },
 })
+
+export const GROUP_FORM_VALIDATION_MESSAGES = defineMessages({
+  titleRequired: {
+    id: 'messages.groupForm.validation.titleRequired',
+    defaultMessage: 'Please enter a title',
+  },
+  titleMaxLength: {
+    id: 'messages.groupForm.validation.titleMaxLength',
+    defaultMessage: "Title can't be more than 20 characters",
+  },
+  participantsRequired: {
+    id: 'messages.groupForm.validation.participantsRequired',
+    defaultMessage: 'Please select at least one member',
+  },
+})
+
+export const getCreateOrEditGroupFormValidation = (intl: IntlShape) =>
+  z.object({
+    ...DEFAULT_CREATE_OR_EDIT_GROUP_FORM_VALIDATION.shape,
+    [CREATE_OR_EDIT_GROUP_FORM_VALUE.title]: z
+      .string()
+      .min(1, { message: intl.formatMessage(GROUP_FORM_VALIDATION_MESSAGES.titleRequired) })
+      .max(20, { message: intl.formatMessage(GROUP_FORM_VALIDATION_MESSAGES.titleMaxLength) }),
+    [CREATE_OR_EDIT_GROUP_FORM_VALUE.participants]: z.array(z.any()).min(1, {
+      message: intl.formatMessage(GROUP_FORM_VALIDATION_MESSAGES.participantsRequired),
+    }),
+  })

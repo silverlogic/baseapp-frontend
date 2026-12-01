@@ -2,19 +2,19 @@ import { awaitSessionRecovery } from '..'
 import { AUTH_SESSION_REFRESHED, AUTH_UNAUTHORIZED_EVENT } from '../../../../constants/events'
 import { eventEmitter } from '../../../events'
 
-jest.mock('../../../events', () => ({
+vi.mock('../../../events', async () => ({
   eventEmitter: {
-    emit: jest.fn(),
-    on: jest.fn(),
-    removeListener: jest.fn(),
+    emit: vi.fn(),
+    on: vi.fn(),
+    removeListener: vi.fn(),
   },
 }))
 
-const mockedEventEmitter = jest.mocked(eventEmitter)
+const mockedEventEmitter = vi.mocked(eventEmitter)
 
 describe('awaitSessionRecovery', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('shares the in-flight recovery promise and emits unauthorized once', async () => {

@@ -1,3 +1,5 @@
+import { assert } from 'vitest'
+
 import { createAllauthStrategy } from '../../modules/auth-strategy/allauth'
 import { getActiveAuthModule } from '../../modules/auth-strategy/factory'
 import type { AuthError, AuthResult } from '../../modules/auth-strategy/types'
@@ -5,11 +7,11 @@ import AllAuthApi from '../../services/allauth'
 import AuthApi from '../../services/auth'
 import type { AllAuthLoginResponse, AllAuthResponse } from '../../types/allauth'
 
-jest.mock('../../services/allauth')
-jest.mock('../../services/auth')
+vi.mock('../../services/allauth')
+vi.mock('../../services/auth')
 
-const mockedAllAuthApi = jest.mocked(AllAuthApi)
-const mockedAuthApi = jest.mocked(AuthApi)
+const mockedAllAuthApi = vi.mocked(AllAuthApi)
+const mockedAuthApi = vi.mocked(AuthApi)
 
 function buildLoginResponse(overrides: Partial<AllAuthLoginResponse> = {}): AllAuthLoginResponse {
   return {
@@ -40,7 +42,7 @@ describe('AllauthStrategy — contract', () => {
   const strategy = createAllauthStrategy()
 
   afterEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('identity', () => {
@@ -230,7 +232,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.login({ email: '', password: '' })
-        fail('Expected an error to be thrown')
+        assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('validation_error')
@@ -251,7 +253,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.login({ email: 'test@example.com', password: 'wrong' }) // NOSONAR
-        fail('Expected an error to be thrown')
+        assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('invalid_credentials')
@@ -264,7 +266,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.login({ email: 'a@b.com', password: 'x' })
-        fail('Expected an error to be thrown')
+        assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('unknown_error')
@@ -289,6 +291,32 @@ describe('AllauthStrategy — contract', () => {
       expect(result.kind).toBe('success')
     })
 
+    it('returns the session when sign-up logs the user in', async () => {
+      const signUpResponse = {
+        status: 200,
+        data: { user: { id: 2, email: 'new@example.com' } },
+        meta: {
+          isAuthenticated: true,
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+          sessionToken: 'session-token',
+        },
+      }
+      mockedAllAuthApi.register.mockResolvedValue(signUpResponse as any)
+
+      const result = await strategy.signUp({
+        email: 'new@example.com',
+        password: 'securePass1', // NOSONAR
+      })
+
+      expect(result.kind).toBe('success')
+      expect(result.kind === 'success' && result.session).toMatchObject({
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        sessionToken: 'session-token',
+      })
+    })
+
     it('maps allauth errors to canonical AuthError', async () => {
       const apiError = buildAllAuthErrorPayload([
         { message: 'Email already exists.', param: 'email' },
@@ -297,7 +325,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.signUp({ email: 'dup@example.com', password: 'pass' }) // NOSONAR
-        fail('Expected an error to be thrown')
+        assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.fieldErrors).toEqual({
@@ -316,12 +344,23 @@ describe('AllauthStrategy — contract', () => {
       expect(mockedAllAuthApi.logout).toHaveBeenCalledTimes(1)
     })
 
+    it('sends the stored session and access tokens so the server session ends', async () => {
+      mockedAllAuthApi.logout.mockResolvedValue(undefined)
+
+      await strategy.logout({ accessToken: 'access-token', sessionToken: 'session-token' })
+
+      expect(mockedAllAuthApi.logout).toHaveBeenCalledWith({
+        accessToken: 'access-token',
+        sessionToken: 'session-token',
+      })
+    })
+
     it('maps logout errors to canonical AuthError', async () => {
       mockedAllAuthApi.logout.mockRejectedValue(new Error('server error'))
 
       try {
         await strategy.logout()
-        fail('Expected an error to be thrown')
+        assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('unknown_error')
@@ -346,7 +385,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.recoverPassword({ email: 'nope@example.com' })
-        fail('Expected an error to be thrown')
+        assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.fieldErrors).toEqual({
@@ -374,7 +413,7 @@ describe('AllauthStrategy — contract', () => {
 
       try {
         await strategy.resetPassword({ newPassword: 'x', token: 'bad' })
-        fail('Expected an error to be thrown')
+        assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.fieldErrors).toEqual({
@@ -423,7 +462,7 @@ describe('AllauthStrategy — contract', () => {
           currentPassword: 'old', // NOSONAR
           newPassword: 'new', // NOSONAR
         })
-        fail('Expected an error to be thrown')
+        assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
         expect(authError.code).toBe('unknown_error')

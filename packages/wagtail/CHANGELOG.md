@@ -1,5 +1,245 @@
 # @baseapp-frontend/wagtail
 
+## 6.0.2
+
+### Patch Changes
+
+- Updated dependencies [e107fe1]
+  - @baseapp-frontend/design-system@5.0.2
+
+## 6.0.1
+
+### Patch Changes
+
+- 1986d29: Bump `next` from 15.5.28 to 15.5.29 (CVE-2026-119346, CVE-2026-119347, CVE-2026-119348), so
+  published installs pick up the patched version.
+- Updated dependencies [12067e6]
+- Updated dependencies [1986d29]
+  - @baseapp-frontend/utils@4.5.1
+  - @baseapp-frontend/design-system@5.0.1
+  - @baseapp-frontend/graphql@6.0.1
+
+## 6.0.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/utils@4.5.0
+  - @baseapp-frontend/design-system@5.0.0
+  - @baseapp-frontend/graphql@6.0.0
+
+## 5.0.2
+
+### Patch Changes
+
+- Updated dependencies [f8a2ed0]
+  - @baseapp-frontend/design-system@4.0.2
+
+## 5.0.1
+
+### Patch Changes
+
+- Updated dependencies [9ae8537]
+  - @baseapp-frontend/design-system@4.0.1
+
+## 5.0.0
+
+### Minor Changes
+
+- db2d24d: Ship `locales/{en,es,pt}.json` catalogs (exported from `locales/index.ts`) and depend on
+  `react-intl`, so the package follows the same i18n layout as `components` and `design-system`.
+  The catalogs are empty until Wagtail UI strings are translated.
+
+### Patch Changes
+
+- Updated dependencies [db2d24d]
+  - @baseapp-frontend/design-system@4.0.0
+  - @baseapp-frontend/utils@4.4.0
+  - @baseapp-frontend/graphql@5.0.0
+
+## 4.0.0
+
+### Patch Changes
+
+- 7fef43d: Bump `next` from 15.5.27 to 15.5.28 (GHSA-2464-fhr4-w9xw, CRITICAL) and, in `@baseapp-frontend/utils`,
+  `qs` from `^6.15.2` to `^6.16.1` (CVE-2026-110816), so published installs pick up the patched versions.
+- Updated dependencies [f9c934f]
+- Updated dependencies [7fef43d]
+  - @baseapp-frontend/utils@4.3.1
+  - @baseapp-frontend/design-system@3.0.1
+  - @baseapp-frontend/graphql@4.0.0
+
+## 3.0.0
+
+### Patch Changes
+
+- Updated dependencies [5a244bc]
+- Updated dependencies [ea37437]
+  - @baseapp-frontend/utils@4.3.0
+  - @baseapp-frontend/graphql@3.0.0
+  - @baseapp-frontend/design-system@3.0.0
+
+## 2.0.4
+
+### Patch Changes
+
+- Updated dependencies [30e9160]
+  - @baseapp-frontend/design-system@2.1.2
+
+## 2.0.3
+
+### Patch Changes
+
+- Updated dependencies [be2d578]
+- Updated dependencies [99086c8]
+  - @baseapp-frontend/design-system@2.1.1
+  - @baseapp-frontend/graphql@2.0.2
+
+## 2.0.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@2.1.0
+
+## 2.0.1
+
+### Patch Changes
+
+- 087d0b5: Bump axios to 1.18.1 to fix GHSA-42h9-826w-cgv3, GHSA-pmv8-rq9r-6j72 and GHSA-xj6q-8x83-jv6g
+- Updated dependencies [5200c84]
+- Updated dependencies [087d0b5]
+  - @baseapp-frontend/design-system@2.0.1
+  - @baseapp-frontend/utils@4.2.1
+  - @baseapp-frontend/graphql@2.0.1
+
+## 2.0.0
+
+### Patch Changes
+
+- Updated dependencies [007b2ae]
+- Updated dependencies [c2f042d]
+  - @baseapp-frontend/utils@4.2.0
+  - @baseapp-frontend/design-system@2.0.0
+  - @baseapp-frontend/graphql@2.0.0
+
+## 1.0.62
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/graphql@1.4.3
+
+## 1.0.61
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/utils@4.0.9
+  - @baseapp-frontend/graphql@1.4.2
+  - @baseapp-frontend/design-system@1.2.13
+
+## 1.0.60
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.12
+  - @baseapp-frontend/utils@4.0.8
+  - @baseapp-frontend/graphql@1.4.1
+
+## 1.0.59
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/graphql@1.4.0
+
+## 1.0.58
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.11
+  - @baseapp-frontend/utils@4.0.7
+  - @baseapp-frontend/graphql@1.3.10
+
+## 1.0.57
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.10
+
+## 1.0.56
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.9
+
+## 1.0.55
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.8
+
+## 1.0.54
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.7
+
+## 1.0.53
+
+### Patch Changes
+
+- @baseapp-frontend/graphql@2.0.0
+
+## 1.0.52
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.6
+
+## 1.0.51
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.5
+
+## 1.0.50
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.4
+
+## 1.0.49
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.3
+
+## 1.0.48
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.2
+
+## 1.0.47
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.1
+
 ## 1.0.46
 
 ### Patch Changes

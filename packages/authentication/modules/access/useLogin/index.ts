@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form'
 
 import MfaApi from '../../../services/mfa'
 import type { LoginJWTResponse, LoginMfaRequest, LoginResponse } from '../../../types/auth'
+import type { MfaRequest } from '../../../types/mfa'
 import { getActiveAuthModule } from '../../auth-strategy/factory'
 import type { AuthError, AuthResult } from '../../auth-strategy/types'
 import { CODE_VALIDATION_INITIAL_VALUES, CODE_VALIDATION_SCHEMA } from '../../mfa/constants'
@@ -25,6 +26,7 @@ import type { ApiClass, LoginParams, UseLoginOptions } from './types'
 
 const useLogin = <TApiClass extends ApiClass>({
   loginFormOptions = {},
+  mfaFormOptions = {},
   loginOptions = {},
   mfaOptions = {},
   enableFormApiErrors = true,
@@ -73,10 +75,11 @@ const useLogin = <TApiClass extends ApiClass>({
     },
   })
 
-  const mfaForm = useForm({
+  const mfaForm = useForm<Pick<MfaRequest, 'code'>>({
     defaultValues: CODE_VALIDATION_INITIAL_VALUES,
     resolver: zodResolver(CODE_VALIDATION_SCHEMA),
     mode: 'onBlur',
+    ...mfaFormOptions,
   })
 
   const mfaMutation = useMutation({

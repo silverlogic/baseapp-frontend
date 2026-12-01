@@ -1,4 +1,4 @@
-import { FC } from 'react'
+import { FC, startTransition } from 'react'
 
 import { Box } from '@mui/material'
 import { useFragment } from 'react-relay'
@@ -9,7 +9,9 @@ import { NotificationItemProps } from './types'
 
 const NotificationItem: FC<NotificationItemProps> = ({
   notification: notificationRef,
+  refetchNotifications,
   NotificationItemRenderer = DefaultNotificationItemRenderer,
+  NotificationItemRendererProps = {},
 }) => {
   const notification = useFragment(NotificationItemFragment, notificationRef)
 
@@ -24,6 +26,11 @@ const NotificationItem: FC<NotificationItemProps> = ({
             notificationIds: [notification.id],
           },
         },
+        onCompleted: () => {
+          startTransition(() => {
+            refetchNotifications?.()
+          })
+        },
       })
     }
   }
@@ -35,7 +42,7 @@ const NotificationItem: FC<NotificationItemProps> = ({
         cursor: 'pointer',
       }}
     >
-      <NotificationItemRenderer notification={notification} />
+      <NotificationItemRenderer notification={notification} {...NotificationItemRendererProps} />
     </Box>
   )
 }

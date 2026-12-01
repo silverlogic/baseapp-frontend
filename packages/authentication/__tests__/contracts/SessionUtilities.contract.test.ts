@@ -29,33 +29,33 @@ import type { SessionMaterial, SessionService } from '../../modules/auth-strateg
 import { createSessionService } from '../../session/service'
 import { createBrowserSessionStorage } from '../../session/storage'
 
-jest.mock('@baseapp-frontend/utils/functions/token/getToken')
-jest.mock('@baseapp-frontend/utils/functions/token/setTokenAsync')
-jest.mock('@baseapp-frontend/utils/functions/token/removeTokenAsync')
-jest.mock('@baseapp-frontend/utils/functions/token/getTokens')
-jest.mock('@baseapp-frontend/utils/functions/token/decodeJWT')
-jest.mock('@baseapp-frontend/utils/functions/token/isUserTokenValid')
-jest.mock('@baseapp-frontend/utils/functions/events', () => ({
+vi.mock('@baseapp-frontend/utils/functions/token/getToken')
+vi.mock('@baseapp-frontend/utils/functions/token/setTokenAsync')
+vi.mock('@baseapp-frontend/utils/functions/token/removeTokenAsync')
+vi.mock('@baseapp-frontend/utils/functions/token/getTokens')
+vi.mock('@baseapp-frontend/utils/functions/token/decodeJWT')
+vi.mock('@baseapp-frontend/utils/functions/token/isUserTokenValid')
+vi.mock('@baseapp-frontend/utils/functions/events', async () => ({
   eventEmitter: {
-    emit: jest.fn(),
-    on: jest.fn(),
-    removeListener: jest.fn(),
+    emit: vi.fn(),
+    on: vi.fn(),
+    removeListener: vi.fn(),
   },
 }))
 
-const mockedGetToken = jest.mocked(getToken)
-const mockedDecodeJWT = jest.mocked(decodeJWT)
-const mockedIsUserTokenValid = jest.mocked(isUserTokenValid)
-const mockedSetTokenAsync = jest.mocked(setTokenAsync)
-const mockedRemoveTokenAsync = jest.mocked(removeTokenAsync)
-const mockedGetTokens = jest.mocked(getTokens)
-const mockedEventEmitter = jest.mocked(eventEmitter)
+const mockedGetToken = vi.mocked(getToken)
+const mockedDecodeJWT = vi.mocked(decodeJWT)
+const mockedIsUserTokenValid = vi.mocked(isUserTokenValid)
+const mockedSetTokenAsync = vi.mocked(setTokenAsync)
+const mockedRemoveTokenAsync = vi.mocked(removeTokenAsync)
+const mockedGetTokens = vi.mocked(getTokens)
+const mockedEventEmitter = vi.mocked(eventEmitter)
 
 describe('SessionService — contract', () => {
   let sessionService: SessionService
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockedGetToken.mockReturnValue(undefined)
     mockedSetTokenAsync.mockResolvedValue(undefined)
     mockedRemoveTokenAsync.mockResolvedValue(undefined)

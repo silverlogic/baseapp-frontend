@@ -1,5 +1,108 @@
 # @baseapp-frontend/utils
 
+## 4.5.1
+
+### Patch Changes
+
+- 12067e6: Bump `@formatjs/intl` from 2.10.10 to 3.1.8, the version `react-intl` 7.1.14 depends on, so installs
+  resolve a single copy and server-side `createIntl` formats with the same FormatJS code as the client.
+- 1986d29: Bump `next` from 15.5.28 to 15.5.29 (CVE-2026-119346, CVE-2026-119347, CVE-2026-119348), so
+  published installs pick up the patched version.
+
+## 4.5.0
+
+### Minor Changes
+
+- The date helpers in `@baseapp-frontend/utils` take an optional `intl` (and `reference`) so they can
+  follow the active locale: `formatRelativeTime` and `formatDateWithDiffNow` stay English when called
+  without one (a future timestamp now shows the date instead of "N days ago", and calendar days are
+  counted in the intl time zone), and the new `formatTimestamp` and `formatDayLabel` cover comment timestamps
+  and day headers. Their messages ship as `utils.date.*` in the utils catalogs, with `INTL_DATE_FORMAT`
+  and `INTL_TIME_FORMAT` for the absolute parts. `@baseapp-frontend/i18n`'s `formatRelativeTimeI18n`
+  and `formatDateWithDiffNowI18n` delegate to them (the `DATE_MESSAGES` re-export and
+  `formatRelativeTimeWithIntl` are gone), and `components` drops its `__shared__/common/dates`
+  copy and the `shared.timestamp.*` ids.
+
+## 4.4.0
+
+### Minor Changes
+
+- db2d24d: Translate every web string to English, Spanish and Portuguese through react-intl.
+  - `components` and `design-system` web UI render all text via `formatMessage` with ids
+    namespaced per module; catalogs ship in `@baseapp-frontend/{components,design-system}/locales`.
+    Native code and shared `common/` code used by native are unchanged.
+  - Default prop strings (e.g. `cancelText`, `placeholder`, `title`) are now translated fallbacks;
+    passing the prop still overrides them.
+  - `utils`: `getZodMessages(intl)`, `ZOD_MESSAGE_DESCRIPTORS` and the `IntlFormatter` type.
+  - `authentication`: intl factories next to every validation schema
+    (`getLoginValidationSchema`, `getSignUpValidationSchema`, `getCodeValidationSchema`, …) and a
+    new `mfaFormOptions` option on `useLogin`. Existing schema constants are unchanged.
+  - Web components that render text now require an `IntlProvider` ancestor (the package test
+    providers include one). The provider ships only the `common.*` catalog: merge the
+    `locales` exports of `utils`, `design-system`, `components` (and `wagtail`) per locale with
+    the app's own and pass the `{ en, es, pt }` map through `additionalMessages`, otherwise
+    those strings fall back to English. Setup is documented in `packages/i18n/README.md`.
+
+## 4.3.1
+
+### Patch Changes
+
+- f9c934f: Bump `lodash` from 4.18.0 to 4.18.1 (CVE-2026-2950), so published installs pick up the patched version.
+- 7fef43d: Bump `next` from 15.5.27 to 15.5.28 (GHSA-2464-fhr4-w9xw, CRITICAL) and, in `@baseapp-frontend/utils`,
+  `qs` from `^6.15.2` to `^6.16.1` (CVE-2026-110816), so published installs pick up the patched versions.
+
+## 4.3.0
+
+### Minor Changes
+
+- 5a244bc: Support relative API addresses, so one web deployment can serve several hosts that each call the API on their own host (for example one subdomain per customer). Setting `NEXT_PUBLIC_API_BASE_URL=/v1`, `NEXT_PUBLIC_RELAY_ENDPOINT=/graphql` and `NEXT_PUBLIC_WS_RELAY_ENDPOINT=/graphql` makes the browser call the host the page is on, including the GraphQL websocket (`ws(s)://<page host>/graphql`, resolved at each connection attempt). Server-side calls (SSR, route handlers, middleware token refresh), which have no page address, go to the new server-only `INTERNAL_API_ORIGIN` (e.g. `http://web:8000`) and send the incoming request's host as `X-Forwarded-Host`, plus its `X-Forwarded-Proto` / `X-Forwarded-Protocol` when present, so the API knows which host the user is on; they throw a clear error when `INTERNAL_API_ORIGIN` is missing. This covers `baseAppFetch` (and with it Relay's `httpFetch` and `loadSerializableQuery`), the axios instances, `getAccessToken` and `preAuthenticateJWT` (both now take an optional `{ host }` to override the forwarded host). New helpers: `resolveApiUrl`, `resolveWebSocketUrl`, `getWebSocketClientUrl` and `isRelativeUrl`. Absolute addresses behave exactly as before, with no added headers, so existing projects need no change. The profile share link follows the same rule: a relative `NEXT_PUBLIC_APP_BASE_URL` (e.g. `/`) makes it use the host the user is on; absolute and unset values copy what they did before.
+
+## 4.2.1
+
+### Patch Changes
+
+- 087d0b5: Bump axios to 1.18.1 to fix GHSA-42h9-826w-cgv3, GHSA-pmv8-rq9r-6j72 and GHSA-xj6q-8x83-jv6g
+
+## 4.2.0
+
+### Minor Changes
+
+- 007b2ae: Add shared Relay mutation error handling:
+  - `getMutationErrorMessage(payloadErrors, transportErrors, { defaultMessage })` (source in `functions/relay/getMutationErrorMessage`) resolves the first user-facing error from a mutation's `onCompleted` args: the first message in the payload's `errors[].messages`, else the first top-level transport error message, else `defaultMessage`; `undefined` when the mutation succeeded. The parameter types (`MutationPayloadErrors`, `MutationTransportErrors`) are structural, so generated Relay payload errors and `PayloadError[]` pass straight through without this package depending on `relay-runtime`.
+  - `sendMutationErrorToast(payloadErrors, transportErrors, options?)` on the `useNotification` store composes `getMutationErrorMessage` with an error toast (mirroring the existing `sendApiErrorToast`) and returns the toasted message (or `undefined`), so callers can branch on it for success toasts / early returns.
+  - `DEFAULT_ERROR_MESSAGE` constant (`'Something went wrong.'`) exported from `constants/errors` and used as the default by both `getApiErrorMessage` and `getMutationErrorMessage`.
+  - `setFormRelayErrors` now accepts the shared `MutationPayloadErrors` type (a supertype of its previous private type — no call-site changes needed) and normalizes empty/blank `messages` to `DEFAULT_ERROR_MESSAGE` so fields are never marked invalid with blank helper text.
+
+## 4.1.0
+
+### Minor Changes
+
+- `withController` now supports Autocomplete-style fields: it debounces `onInputChange`, forwards the selected value (not the raw change event) to the form field, and reads the latest `onChange`/`onInputChange` from refs so debounced callbacks never call stale closures. Existing single-argument inputs are unaffected.
+
+## 4.0.9
+
+### Patch Changes
+
+- Add `useOptionalCookie` — a cross-platform variant of `useCookie` that does not throw when called outside a `<CookieProvider>`. Inside a provider it returns the provider state; outside one it synthesizes `cookies` from the platform-aware `getToken()` (mobile → `expo-secure-store`, web → `js-cookie`), so callers can read `cookies?.[ACCESS_KEY_NAME]` uniformly without per-call fallbacks. `setCookie` / `removeCookie` are no-ops outside a provider — use the imperative `setCookie`/`removeCookie` from `functions/cookie` instead.
+- Add `NOOP_COOKIE_STORE` export to `@baseapp-frontend/utils/hooks/useCookie/constants` (used internally by `useOptionalCookie` as a stable subscription target when no provider is mounted).
+
+## 4.0.8
+
+### Patch Changes
+
+- Fix cross-request data leak by removing the module-level singleton from the cookie store — the store is now created fresh per `CookieProvider` mount. Cross-tree sync between imperative `setCookie`/`removeCookie` callers and `useCookie()` consumers now happens via a new `baseapp:cookie-change` `CustomEvent` instead of a shared module-level reference.
+- Cross-tab sync: `setCookie`/`removeCookie` also post to a same-named `BroadcastChannel`, and `CookieProvider` listens on it. Login / logout / token refresh in one tab now propagate to other open tabs of the same origin without requiring a navigation.
+- Add `broadcastEvent(name, payload?)` and `subscribeToBroadcastEvent(name, callback)` in `@baseapp-frontend/utils/functions/events/broadcastEvent`. `broadcastEvent` emits locally (via `eventEmitter`) and posts on a per-event `BroadcastChannel` so subscribers in other same-origin tabs receive it too. `useEventSubscription` now listens on both, so existing consumers automatically pick up cross-tab events. The interceptor logout paths in `baseAppFetch` and `createAxiosInstance`, and `useLogout` from `@baseapp-frontend/authentication`, now use `broadcastEvent` — logout in one tab triggers the `LOGOUT_EVENT` listeners (e.g., `EventHandler` redirect to `/login`) in every open tab of the same origin.
+- Add `COOKIE_CHANGE_EVENT` constant and `CookieChangeEventDetail` type (exported from `@baseapp-frontend/utils/hooks/useCookie/constants`) for consumers that want to dispatch or listen to cookie changes directly.
+- Remove the internal `getCookieFromStore`, `setCookieInStore`, `removeCookieFromStore`, and `getCookieStore` exports (the public `getCookie`/`setCookie`/`removeCookie` API is unchanged).
+
+## 4.0.7
+
+### Patch Changes
+
+- Add `useDebouncedValue` hook for reactive value debouncing (used by mention search).
+- Add `removeLeadingSlash` string utility.
+
 ## 4.0.6
 
 ### Patch Changes

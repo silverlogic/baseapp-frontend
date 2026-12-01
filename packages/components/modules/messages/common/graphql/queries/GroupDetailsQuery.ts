@@ -6,9 +6,9 @@ export const GroupDetailsQuery = graphql`
       id
       participantsCount
       isArchived
-      ...GroupTitleFragment
+      participantIds
+      ...RoomTitleFragment
       ...MembersListFragment
-      ...ProfileSummaryFragment
     }
   }
 `

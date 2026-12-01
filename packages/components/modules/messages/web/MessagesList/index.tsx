@@ -4,6 +4,7 @@ import { useCurrentProfile } from '@baseapp-frontend/authentication'
 import { LoadingState } from '@baseapp-frontend/design-system/components/web/displays'
 
 import { Box } from '@mui/material'
+import { useIntl } from 'react-intl'
 import { usePaginationFragment } from 'react-relay'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
 
@@ -18,6 +19,7 @@ import {
 } from '../../common'
 import DefaultMessagesGroup from './MessagesGroup'
 import { MESSAGES_TO_LOAD_NEXT } from './constants'
+import { HeaderSpacer } from './styled'
 import { MessagesListProps } from './types'
 
 const MessagesList: FC<MessagesListProps> = ({
@@ -26,6 +28,7 @@ const MessagesList: FC<MessagesListProps> = ({
   MessagesGroup = DefaultMessagesGroup,
   MessagesGroupProps = {},
 }) => {
+  const intl = useIntl()
   const {
     data: room,
     loadNext,
@@ -89,7 +92,10 @@ const MessagesList: FC<MessagesListProps> = ({
       <LoadingState
         sx={{ height: 50 }}
         CircularProgressProps={{ size: 15 }}
-        aria-label="loading more messages"
+        aria-label={intl.formatMessage({
+          id: 'messages.messagesList.loadingMore',
+          defaultMessage: 'loading more messages',
+        })}
       />
     )
   }
@@ -97,7 +103,7 @@ const MessagesList: FC<MessagesListProps> = ({
   const renderHeader = () => {
     if (allMessages.length === 0) return null
 
-    return <div className="h-2" />
+    return <HeaderSpacer />
   }
 
   const renderMessagesGroup = useCallback(

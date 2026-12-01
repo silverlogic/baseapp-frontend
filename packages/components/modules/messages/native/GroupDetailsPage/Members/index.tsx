@@ -1,13 +1,19 @@
 import { FC } from 'react'
 
-import { Button, FabButton } from '@baseapp-frontend/design-system/components/native/buttons'
-import { LoadingScreen } from '@baseapp-frontend/design-system/components/native/displays'
+import {
+  Button,
+  FabButton as DefaultFabButton,
+} from '@baseapp-frontend/design-system/components/native/buttons'
+import { LoadingScreen as DefaultLoadingScreen } from '@baseapp-frontend/design-system/components/native/displays'
 import { Text } from '@baseapp-frontend/design-system/components/native/typographies'
 import { View } from '@baseapp-frontend/design-system/components/native/views'
 import { useTheme } from '@baseapp-frontend/design-system/providers/native'
 
+import { useRouter } from 'expo-router'
+import { FormattedMessage } from 'react-intl'
+
 import { CHAT_ROOM_PARTICIPANT_ROLES } from '../../../common'
-import MemberItem from './MemberItem'
+import DefaultMemberItem from './MemberItem'
 import { createStyles } from './styles'
 import { MembersProps } from './type'
 
@@ -17,15 +23,24 @@ const Members: FC<MembersProps> = ({
   isLoadingNext,
   hasNext,
   loadNext,
+  currentProfileIsAdmin = false,
+  groupId,
+  MemberItem = DefaultMemberItem,
+  MemberItemProps = {},
+  FabButton = DefaultFabButton,
+  FabButtonProps = {},
+  LoadingScreen = DefaultLoadingScreen,
+  LoadingScreenProps = {},
+  setMemberToRemoveId,
 }) => {
   const theme = useTheme()
   const styles = createStyles(theme)
-
+  const router = useRouter()
   return (
     <View style={styles.membersContainer}>
       <View style={styles.membersTextContainer}>
         <Text variant="subtitle2" color="high">
-          Members
+          <FormattedMessage id="messages.shared.members" defaultMessage="Members" />
         </Text>
         <Text variant="body2" color="low">
           {participantsCount ?? 0}
@@ -33,15 +48,23 @@ const Members: FC<MembersProps> = ({
       </View>
       <View style={styles.addMemberContainer}>
         <FabButton
-          // TODO: implement add member functionality
-          onPress={() => {}}
+          onPress={() => {
+            router.push(`/edit-group-details/${groupId}/add-members`)
+          }}
           iconName="add"
           iconSize={28}
           iconColor={theme.colors.primary.contrast}
           style={styles.addMemberButton}
+          {...FabButtonProps}
         />
-        <Text variant="subtitle2" color="high">
-          Add Member
+        <Text
+          variant="subtitle2"
+          color="high"
+          onPress={() => {
+            router.push(`/edit-group-details/${groupId}/add-members`)
+          }}
+        >
+          <FormattedMessage id="messages.shared.addMember" defaultMessage="Add Member" />
         </Text>
       </View>
       <View>
@@ -51,17 +74,24 @@ const Members: FC<MembersProps> = ({
           return (
             <MemberItem
               key={edge.node.id ?? `member-edge-${index}`}
-              profileRef={edge.node.profile}
-              isAdmin={edge.node.role === CHAT_ROOM_PARTICIPANT_ROLES.admin}
+              groupMember={edge.node}
+              memberIsAdmin={edge.node.role === CHAT_ROOM_PARTICIPANT_ROLES.admin}
+              currentProfileIsAdmin={currentProfileIsAdmin}
+              groupId={groupId}
+              setMemberToRemoveId={setMemberToRemoveId}
+              {...MemberItemProps}
             />
           )
         })}
         {isLoadingNext ? (
-          <LoadingScreen size="small" />
+          <LoadingScreen size="small" {...LoadingScreenProps} />
         ) : (
           hasNext && (
             <Button mode="text" size="medium" onPress={loadNext}>
-              Load More
+              <FormattedMessage
+                id="messages.groupDetails.members.loadMore"
+                defaultMessage="Load More"
+              />
             </Button>
           )
         )}

@@ -1,3 +1,4 @@
+import type { ResolveApiUrlOptions } from '@baseapp-frontend/utils/functions/api/resolveApiUrl/types'
 import type { JWTResponse } from '@baseapp-frontend/utils/types/jwt'
 
 import type {
@@ -68,8 +69,9 @@ export interface AuthStrategy {
 
   login(input: LoginRequest): Promise<AuthResult>
   signUp(input: RegisterRequest): Promise<AuthResult>
-  preAuthenticate?(token: string): Promise<JWTResponse>
-  logout(): Promise<void>
+  preAuthenticate?(token: string, options?: ResolveApiUrlOptions): Promise<JWTResponse>
+  /** Ends the server session; `session` is the stored material to authenticate the call with. */
+  logout(session?: Pick<SessionMaterial, 'accessToken' | 'sessionToken'>): Promise<void>
   recoverPassword(input: ForgotPasswordRequest): Promise<void>
   resetPassword(input: ResetPasswordRequest): Promise<void>
   changePassword(input: ChangePasswordRequest): Promise<void>

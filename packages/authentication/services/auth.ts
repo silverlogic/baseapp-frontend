@@ -1,13 +1,17 @@
+import { resolveApiUrl } from '@baseapp-frontend/utils/functions/api/resolveApiUrl'
+import type { ResolveApiUrlOptions } from '@baseapp-frontend/utils/functions/api/resolveApiUrl/types'
 import { baseAppFetch } from '@baseapp-frontend/utils/functions/fetch/baseAppFetch'
 import type { JWTResponse } from '@baseapp-frontend/utils/types/jwt'
 
 import type {
   ChangeExpiredPasswordRequest,
   ChangePasswordRequest,
+  ConfirmEmailParams,
   ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
   RegisterRequest,
+  RequestEmailChangeRequest,
   ResetPasswordRequest,
 } from '../types/auth'
 
@@ -28,13 +32,22 @@ export default class AuthApi {
     return baseAppFetch(`/register`, { method: 'POST', body: request })
   }
 
-  static async preAuthenticate(token: string): Promise<JWTResponse> {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/auth/pre-auth/jwt`, {
+  static async preAuthenticate(
+    token: string,
+    options: ResolveApiUrlOptions = {},
+  ): Promise<JWTResponse> {
+    const { url: apiBaseUrl, headers: forwardedHeaders } = await resolveApiUrl(
+      process.env.NEXT_PUBLIC_API_BASE_URL,
+      options,
+    )
+
+    const response = await fetch(`${apiBaseUrl}/auth/pre-auth/jwt`, {
       method: 'POST',
       body: JSON.stringify({ token }),
       cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
+        ...forwardedHeaders,
       },
     })
 
@@ -45,8 +58,11 @@ export default class AuthApi {
     return response.json() as Promise<JWTResponse>
   }
 
-  static async preAuthenticateJWT(token: string): Promise<JWTResponse> {
-    return this.preAuthenticate(token)
+  static async preAuthenticateJWT(
+    token: string,
+    options: ResolveApiUrlOptions = {},
+  ): Promise<JWTResponse> {
+    return this.preAuthenticate(token, options)
   }
 
   static changePassword({ currentPassword, newPassword }: ChangePasswordRequest) {
@@ -65,6 +81,30 @@ export default class AuthApi {
       method: 'POST',
       body: { currentPassword, newPassword, token },
     })
+  }
+
+  static requestEmailChange({ newEmail }: RequestEmailChangeRequest): Promise<void> {
+    return baseAppFetch(`/change-email`, { method: 'POST', body: { newEmail } })
+  }
+
+  static resendRequestEmailChange(): Promise<void> {
+    return baseAppFetch(`/change-email/resend-confirm`, { method: 'POST' })
+  }
+
+  static confirmEmailChange({ id, token }: ConfirmEmailParams): Promise<void> {
+    return baseAppFetch(`/change-email/${id}/confirm`, { method: 'POST', body: { token } })
+  }
+
+  static verifyEmailChange({ id, token }: ConfirmEmailParams): Promise<void> {
+    return baseAppFetch(`/change-email/${id}/verify`, { method: 'POST', body: { token } })
+  }
+
+  static resendVerifyEmailChange(): Promise<void> {
+    return baseAppFetch(`/change-email/resend-verify`, { method: 'POST' })
+  }
+
+  static cancelEmailChange(): Promise<void> {
+    return baseAppFetch(`/change-email/cancel`, { method: 'POST' })
   }
 }
 

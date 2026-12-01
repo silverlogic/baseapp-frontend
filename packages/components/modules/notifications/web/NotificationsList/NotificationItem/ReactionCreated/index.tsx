@@ -2,29 +2,53 @@ import { FC } from 'react'
 
 import { formatRelativeTime } from '@baseapp-frontend/utils'
 
-import Notification from '../Notification'
-import NotificationContent from '../Notification/NotificationContent'
-import { GenericItemProps } from '../types'
+import { useIntl } from 'react-intl'
 
-const ReactionCreated: FC<GenericItemProps> = ({ notification }) => {
-  // eslint-disable-next-line no-underscore-dangle
-  const message = `liked your ${notification.target?.__typename.toLowerCase()}`
+import DefaultNotificationAvatar from '../Notification/NotificationAvatar'
+import DefaultNotificationHeader from '../Notification/NotificationHeader'
+import {
+  NotificationContent as DefaultNotificationContent,
+  NotificationRoot as DefaultNotificationRoot,
+} from '../styled'
+import { ReactionCreatedProps } from './types'
+
+const ReactionCreated: FC<ReactionCreatedProps> = ({
+  notification,
+  NotificationRoot = DefaultNotificationRoot,
+  NotificationContent = DefaultNotificationContent,
+  NotificationAvatar = DefaultNotificationAvatar,
+  NotificationAvatarProps = {},
+  NotificationHeader = DefaultNotificationHeader,
+  NotificationHeaderProps = {},
+}) => {
+  const intl = useIntl()
+  const message = intl.formatMessage(
+    {
+      id: 'notifications.reactionCreated.message',
+      defaultMessage:
+        'liked {target, select, comment {your comment} contentpost {your contentpost} file {your file} page {your page} other {your {target}}}',
+    },
+    // eslint-disable-next-line no-underscore-dangle
+    { target: notification.target?.__typename?.toLowerCase?.() ?? '' },
+  )
 
   return (
-    <Notification.Root>
-      <Notification.Avatar
-        actorAvatar={notification.actor?.image?.url}
+    <NotificationRoot>
+      <NotificationAvatar
+        actorAvatar={notification.actor?.image ?? undefined}
         actorName={notification.actor?.name}
+        {...NotificationAvatarProps}
       />
       <NotificationContent>
-        <NotificationContent.Header
+        <NotificationHeader
           message={message}
-          timestamp={formatRelativeTime(notification.timestamp)}
+          timestamp={formatRelativeTime(notification.timestamp, { intl })}
           actorName={notification.actor?.name}
           unread={notification.unread}
+          {...NotificationHeaderProps}
         />
       </NotificationContent>
-    </Notification.Root>
+    </NotificationRoot>
   )
 }
 

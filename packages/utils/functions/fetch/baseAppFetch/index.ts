@@ -5,6 +5,7 @@ import { SERVICES_WITHOUT_TOKEN } from '../../../constants/fetch'
 import { ACCESS_KEY_NAME, REFRESH_KEY_NAME } from '../../../constants/jwt'
 import { CURRENT_PROFILE_KEY_NAME } from '../../../constants/profile'
 import { MinimalProfile } from '../../../types/profile'
+import { resolveApiUrl } from '../../api/resolveApiUrl'
 import { awaitSessionRecovery } from '../../auth/awaitSessionRecovery'
 import { getExpoConstant } from '../../expo'
 import { buildQueryString, parseString } from '../../string'
@@ -38,15 +39,7 @@ async function resolveAuthTokens(
   }
 }
 
-async function resolveLanguage(
-  isServer: boolean,
-  languageCookieName: string,
-): Promise<string | null | undefined> {
-  if (isServer) {
-    const { cookies } = await import('next/headers')
-    const cookieStore = await cookies()
-    return cookieStore.get(languageCookieName)?.value
-  }
+async function resolveLanguage(languageCookieName: string): Promise<string | null | undefined> {
   const { getLanguage } = await import('../../language/getLanguage')
   return getLanguage(languageCookieName)
 }
@@ -61,6 +54,7 @@ const METHODS_TO_SET_CONTENT_TYPE = new Set(['POST', 'PUT', 'PATCH'])
 function prepareFetchOptions({
   options,
   currentProfileId,
+  forwardedHeaders,
   resolvedAccessToken,
   isAuthTokenRequired,
   tokenType,
@@ -71,6 +65,7 @@ function prepareFetchOptions({
 }: {
   options: RequestOptions
   currentProfileId: string
+  forwardedHeaders: Record<string, string>
   resolvedAccessToken: string | null | undefined
   isAuthTokenRequired: boolean
   tokenType: string
@@ -84,6 +79,7 @@ function prepareFetchOptions({
     headers: {
       Accept: 'application/json, text/plain, */*',
       'Current-Profile': currentProfileId,
+      ...forwardedHeaders,
       ...options.headers,
     },
   }
@@ -250,7 +246,10 @@ export const baseAppFetch: BaseAppFetch = async (
 ) => {
   const EXPO_PUBLIC_API_BASE_URL = getExpoConstant('EXPO_PUBLIC_API_BASE_URL')
   const isServer = typeof globalThis.window === typeof undefined
-  const url = `${baseUrl ?? EXPO_PUBLIC_API_BASE_URL}${path}`
+  const { url: apiBaseUrl, headers: forwardedHeaders } = await resolveApiUrl(
+    baseUrl ?? EXPO_PUBLIC_API_BASE_URL,
+  )
+  const url = `${apiBaseUrl}${path}`
   const isAuthTokenRequired = !servicesWithoutToken.some((regex) => regex.test(path || ''))
 
   let fetchUrl = url
@@ -270,10 +269,11 @@ export const baseAppFetch: BaseAppFetch = async (
       await resolveAuthTokens(isServer, accessKeyName, refreshKeyName)
 
     const resolvedAccessToken = accessTokenOverride ?? accessAuthToken
-    const language = await resolveLanguage(isServer, languageCookieName)
+    const language = await resolveLanguage(languageCookieName)
     const fetchOptions = prepareFetchOptions({
       options,
       currentProfileId: parsedCurrentProfile?.id ?? '',
+      forwardedHeaders,
       resolvedAccessToken,
       isAuthTokenRequired,
       tokenType,

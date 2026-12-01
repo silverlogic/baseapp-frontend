@@ -1,13 +1,14 @@
 {
   "extends": "@baseapp-frontend/tsconfig/lib.json",
   "compilerOptions": {
-    "types": ["cypress", "@testing-library/cypress", "cypress-plugin-steps", "node"],
+    "types": ["node"],
     "outDir": "./dist"
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
     "**/*.d.ts",
+    "locales/*.json",
     ".eslintrc.js",
     "*.ts",
     "*.tsx",

@@ -4,10 +4,12 @@ import { KeyboardEvent, KeyboardEventHandler, forwardRef } from 'react'
 
 import { SocialTextField as DefaultSocialTextField } from '@baseapp-frontend/design-system/components/web/inputs'
 
+import { useIntl } from 'react-intl'
+
 import { SOCIAL_UPSERT_FORM } from '../../common'
 import DefaultSocialUpsertActions from '../SocialUpsertActions'
 import DefaultSubmitActions from './SubmitActions'
-import { Form } from './styled'
+import { Form as DefaultForm } from './styled'
 import { SocialInputProps } from './types'
 
 /**
@@ -61,13 +63,18 @@ import { SocialInputProps } from './types'
 const SocialInput = forwardRef<HTMLInputElement, SocialInputProps>(
   (
     {
-      placeholder = 'Message...',
+      placeholder,
       autoFocusInput,
+      mode,
       SocialTextField = DefaultSocialTextField,
       SocialTextFieldProps = {},
       SocialUpsertActions = DefaultSocialUpsertActions,
+      SocialUpsertActionsProps = {},
       SubmitActions = DefaultSubmitActions,
       SubmitActionsProps = {},
+      Footer,
+      FooterProps = {},
+      Form = DefaultForm,
       onKeyDown,
       formId = 'text-field-form',
       submit,
@@ -79,6 +86,7 @@ const SocialInput = forwardRef<HTMLInputElement, SocialInputProps>(
     },
     ref,
   ) => {
+    const intl = useIntl()
     const defaultKeyDown = (event: KeyboardEvent<HTMLDivElement>, onSubmit: VoidFunction) => {
       if (event.key === 'Enter' && event.ctrlKey) {
         event.preventDefault()
@@ -94,7 +102,10 @@ const SocialInput = forwardRef<HTMLInputElement, SocialInputProps>(
       }
     }
 
-    const isCreateButtonDisabled = isLoading || !form.formState.isValid || !form.formState.isDirty
+    // read both flags before combining them: react-hook-form only keeps the `formState` values that
+    // were read during render up to date, and `!isValid || !isDirty` would skip reading `isDirty`
+    const { isValid, isDirty } = form.formState
+    const isCreateButtonDisabled = isLoading || !isValid || !isDirty
 
     return (
       <Form id={formId} onSubmit={form.handleSubmit(submit)}>
@@ -103,20 +114,28 @@ const SocialInput = forwardRef<HTMLInputElement, SocialInputProps>(
           name={SOCIAL_UPSERT_FORM.body}
           control={form.control}
           onKeyDown={handleKeyDown}
-          placeholder={placeholder}
+          placeholder={
+            placeholder ??
+            intl.formatMessage({
+              id: 'shared.socialInput.placeholder',
+              defaultMessage: 'Message...',
+            })
+          }
           autoFocus={autoFocusInput}
+          mode={mode}
           isReply={isReply}
           replyTargetName={replyTargetName}
           onCancelReply={onCancelReply}
           {...SocialTextFieldProps}
         >
-          <SocialUpsertActions />
+          <SocialUpsertActions {...SocialUpsertActionsProps} />
           <SubmitActions
             formId={formId}
             disabled={isCreateButtonDisabled}
             {...SubmitActionsProps}
           />
         </SocialTextField>
+        {Footer && <Footer {...FooterProps} />}
       </Form>
     )
   },

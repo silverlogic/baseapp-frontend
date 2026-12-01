@@ -17,20 +17,20 @@ import type {
   StrategySession,
 } from '../../modules/auth-strategy/types'
 
-jest.mock('@baseapp-frontend/utils/functions/token/getTokens')
-jest.mock('@baseapp-frontend/utils/functions/token/decodeJWT')
-jest.mock('@baseapp-frontend/utils/functions/token/isUserTokenValid')
+vi.mock('@baseapp-frontend/utils/functions/token/getTokens')
+vi.mock('@baseapp-frontend/utils/functions/token/decodeJWT')
+vi.mock('@baseapp-frontend/utils/functions/token/isUserTokenValid')
 
-const mockedGetTokens = jest.mocked(getTokens)
-const mockedDecodeJWT = jest.mocked(decodeJWT)
-const mockedIsUserTokenValid = jest.mocked(isUserTokenValid)
+const mockedGetTokens = vi.mocked(getTokens)
+const mockedDecodeJWT = vi.mocked(decodeJWT)
+const mockedIsUserTokenValid = vi.mocked(isUserTokenValid)
 
 describe('StrategySession — allauth — contract', () => {
   let strategySession: StrategySession
 
   beforeEach(() => {
     strategySession = createAllauthSession()
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('evaluate returns authenticated with the persisted user for valid session material', async () => {

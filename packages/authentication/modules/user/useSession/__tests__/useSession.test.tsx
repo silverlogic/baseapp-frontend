@@ -8,12 +8,12 @@ import { withAuthenticationTestProviders } from '../../../tests/utils'
 
 describe('useSession', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('preserves the user while a recoverable session is expired', async () => {
-    jest.spyOn(sessionClient, 'getSessionService').mockReturnValue({
-      getState: jest.fn().mockResolvedValue({
+    vi.spyOn(sessionClient, 'getSessionService').mockReturnValue({
+      getState: vi.fn().mockResolvedValue({
         status: SESSION_STATUS.expired,
         user: {
           id: 1,
@@ -25,7 +25,7 @@ describe('useSession', () => {
           sessionToken: null,
         },
       } satisfies SessionState<Partial<User>>),
-      refresh: jest.fn(),
+      refresh: vi.fn(),
     } as any)
 
     const { useSession } = await import('../index')

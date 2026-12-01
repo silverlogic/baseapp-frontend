@@ -4,17 +4,17 @@ import { isUserTokenValid } from '@baseapp-frontend/utils/functions/token/isUser
 
 import { createAllauthSession } from '../../modules/auth-strategy/allauth'
 
-jest.mock('@baseapp-frontend/utils/functions/token/getTokens')
-jest.mock('@baseapp-frontend/utils/functions/token/decodeJWT')
-jest.mock('@baseapp-frontend/utils/functions/token/isUserTokenValid')
+vi.mock('@baseapp-frontend/utils/functions/token/getTokens')
+vi.mock('@baseapp-frontend/utils/functions/token/decodeJWT')
+vi.mock('@baseapp-frontend/utils/functions/token/isUserTokenValid')
 
-const mockedGetTokens = jest.mocked(getTokens)
-const mockedDecodeJWT = jest.mocked(decodeJWT)
-const mockedIsUserTokenValid = jest.mocked(isUserTokenValid)
+const mockedGetTokens = vi.mocked(getTokens)
+const mockedDecodeJWT = vi.mocked(decodeJWT)
+const mockedIsUserTokenValid = vi.mocked(isUserTokenValid)
 
 describe('createAllauthSession', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('treats missing access token with refresh token as expired', async () => {

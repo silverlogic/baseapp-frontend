@@ -5,12 +5,13 @@ import { BlockIcon, UnblockIcon } from '@baseapp-frontend/design-system/componen
 import { useNotification } from '@baseapp-frontend/utils'
 
 import { Button, CircularProgress, MenuItem, Typography } from '@mui/material'
+import { FormattedMessage, useIntl } from 'react-intl'
 import { useFragment, useMutation } from 'react-relay'
 
 import { BlockToggleMutation } from '../../../../../__generated__/BlockToggleMutation.graphql'
 import { BlockToggleFragment, BlockToggleMutationQuery } from '../../../common'
-import { BLOCK_UNBLOCK_DIALOG_TEXTS } from './constants'
-import { ActionButton } from './styled'
+import { BLOCK_UNBLOCK_DIALOG_MESSAGES as MESSAGES } from './constants'
+import { ActionButton, DialogTitleContainer } from './styled'
 import { BlockButtonWithDialogProps } from './types'
 
 const BlockButtonWithDialog: FC<BlockButtonWithDialogProps> = ({
@@ -23,8 +24,9 @@ const BlockButtonWithDialog: FC<BlockButtonWithDialogProps> = ({
   const target = useFragment(BlockToggleFragment, targetRef)
   const [commitMutation, isMutationInFlight] =
     useMutation<BlockToggleMutation>(BlockToggleMutationQuery)
-  const { sendToast } = useNotification()
+  const { sendMutationErrorToast, sendToast } = useNotification()
   const [open, setOpen] = useState(false)
+  const intl = useIntl()
 
   const isBlockedByMe = target?.isBlockedByMe
 
@@ -54,12 +56,17 @@ const BlockButtonWithDialog: FC<BlockButtonWithDialogProps> = ({
         },
       },
       onCompleted: (response, errors) => {
-        errors?.forEach((error) => {
-          sendToast(error.message, { type: 'error' })
-        })
+        if (sendMutationErrorToast(response?.blockToggle?.errors, errors)) {
+          return
+        }
         handleSuccess()
         sendToast(
-          `${target.name ?? ''} is ${response?.blockToggle?.target?.isBlockedByMe ? 'blocked' : 'unblocked'}`,
+          intl.formatMessage(
+            response?.blockToggle?.target?.isBlockedByMe
+              ? MESSAGES.blockedToast
+              : MESSAGES.unblockedToast,
+            { name: target.name ?? '' },
+          ),
           { type: 'info' },
         )
       },
@@ -77,12 +84,12 @@ const BlockButtonWithDialog: FC<BlockButtonWithDialogProps> = ({
             {isBlockedByMe ? (
               <>
                 <UnblockIcon sx={{ color: 'error.main', marginRight: '5px' }} />
-                Unblock profile
+                <FormattedMessage {...MESSAGES.unblockProfile} />
               </>
             ) : (
               <>
                 <BlockIcon sx={{ color: 'error.main', marginRight: '5px' }} />
-                Block profile
+                <FormattedMessage {...MESSAGES.blockProfile} />
               </>
             )}
           </Typography>
@@ -98,12 +105,12 @@ const BlockButtonWithDialog: FC<BlockButtonWithDialogProps> = ({
             {isBlockedByMe ? (
               <>
                 <UnblockIcon sx={{ color: 'inherit', marginRight: '5px' }} />
-                Unblock
+                <FormattedMessage {...MESSAGES.unblockAction} />
               </>
             ) : (
               <>
                 <BlockIcon sx={{ color: 'error.main', marginRight: '5px' }} />
-                Block profile
+                <FormattedMessage {...MESSAGES.blockProfile} />
               </>
             )}
           </Typography>
@@ -112,16 +119,19 @@ const BlockButtonWithDialog: FC<BlockButtonWithDialogProps> = ({
       <ConfirmDialog
         open={open}
         title={
-          <div className="grid grid-cols-[min-content_1fr] gap-4 text-text-primary responsive-h6">
+          <DialogTitleContainer>
             {isBlockedByMe ? <UnblockIcon /> : <BlockIcon />}
-            {`${isBlockedByMe ? BLOCK_UNBLOCK_DIALOG_TEXTS.unblock.title : BLOCK_UNBLOCK_DIALOG_TEXTS.block.title} ${target.name}?`}
-          </div>
+            <FormattedMessage
+              {...(isBlockedByMe ? MESSAGES.unblockTitle : MESSAGES.blockTitle)}
+              values={{
+                name: target.name,
+              }}
+            />
+          </DialogTitleContainer>
         }
-        content={
-          isBlockedByMe
-            ? BLOCK_UNBLOCK_DIALOG_TEXTS.unblock.content
-            : BLOCK_UNBLOCK_DIALOG_TEXTS.block.content
-        }
+        content={intl.formatMessage(
+          isBlockedByMe ? MESSAGES.unblockContent : MESSAGES.blockContent,
+        )}
         onClose={handleClose}
         action={
           <ActionButton
@@ -129,9 +139,9 @@ const BlockButtonWithDialog: FC<BlockButtonWithDialogProps> = ({
             isBlocked={isBlockedByMe}
             disabled={isMutationInFlight}
           >
-            {isBlockedByMe
-              ? BLOCK_UNBLOCK_DIALOG_TEXTS.unblock.action
-              : BLOCK_UNBLOCK_DIALOG_TEXTS.block.action}
+            <FormattedMessage
+              {...(isBlockedByMe ? MESSAGES.unblockAction : MESSAGES.blockAction)}
+            />
             {isMutationInFlight && <CircularProgress size={16} sx={{ marginLeft: '5px' }} />}
           </ActionButton>
         }

@@ -1,10 +1,616 @@
 # @baseapp-frontend/components
 
+## 7.0.2
+
+### Patch Changes
+
+- e107fe1: Translate the strings the new `intl-no-hardcoded-text` / `intl-no-text-constants` ast-grep rules
+  found: the native AppBar close label and hint, the group chat image upload toasts, the native group
+  member count and the leave-group dialog copy returned by `useLeaveGroup`. `LEAVE_GROUP_DIALOG_TEXT_COPY`
+  is deprecated in favour of `LEAVE_GROUP_DIALOG_COPY_MESSAGES`; the unused native `CHAT_TAB_LABEL` is removed.
+- Updated dependencies [e107fe1]
+  - @baseapp-frontend/design-system@5.0.2
+
+## 7.0.1
+
+### Patch Changes
+
+- 1986d29: Bump `next` from 15.5.28 to 15.5.29 (CVE-2026-119346, CVE-2026-119347, CVE-2026-119348), so
+  published installs pick up the patched version.
+- Updated dependencies [12067e6]
+- Updated dependencies [1986d29]
+  - @baseapp-frontend/utils@4.5.1
+  - @baseapp-frontend/design-system@5.0.1
+  - @baseapp-frontend/authentication@10.0.1
+  - @baseapp-frontend/graphql@6.0.1
+
+## 7.0.0
+
+### Patch Changes
+
+- The date helpers in `@baseapp-frontend/utils` take an optional `intl` (and `reference`) so they can
+  follow the active locale: `formatRelativeTime` and `formatDateWithDiffNow` stay English when called
+  without one (a future timestamp now shows the date instead of "N days ago", and calendar days are
+  counted in the intl time zone), and the new `formatTimestamp` and `formatDayLabel` cover comment timestamps
+  and day headers. Their messages ship as `utils.date.*` in the utils catalogs, with `INTL_DATE_FORMAT`
+  and `INTL_TIME_FORMAT` for the absolute parts. `@baseapp-frontend/i18n`'s `formatRelativeTimeI18n`
+  and `formatDateWithDiffNowI18n` delegate to them (the `DATE_MESSAGES` re-export and
+  `formatRelativeTimeWithIntl` are gone), and `components` drops its `__shared__/common/dates`
+  copy and the `shared.timestamp.*` ids.
+- Updated dependencies
+  - @baseapp-frontend/utils@4.5.0
+  - @baseapp-frontend/authentication@10.0.0
+  - @baseapp-frontend/design-system@5.0.0
+  - @baseapp-frontend/graphql@6.0.0
+
+## 6.0.2
+
+### Patch Changes
+
+- acdc5dd: Format comment timestamps, chat dates, message day headers and notification ages through `react-intl` on native and web, so they follow the active locale. Native notifications also get their translated messages. The `messages.chatRoomItem.date.*`, `messages.messagesGroup.today` and `messages.shared.yesterday` ids are replaced by the `utils.date.*` messages from `@baseapp-frontend/utils`.
+- Updated dependencies [f8a2ed0]
+  - @baseapp-frontend/design-system@4.0.2
+
+## 6.0.1
+
+### Patch Changes
+
+- 9ae8537: Support React Native in `@baseapp-frontend/i18n`. `IntlProvider` takes a per-locale `additionalMessages` map, and on
+  native `useLocale().setLocale` switches the provider's locale in place instead of reloading. `getCurrentLocale`
+  falls back to the device locale when there is no `navigator.language`. Every native component in `components`
+  (comments, messages, files, notifications, profiles) and `design-system` (feedback screen, password and social
+  inputs, photo library hook) now renders its text through react-intl, with en, es and pt catalogs.
+- Updated dependencies [9ae8537]
+  - @baseapp-frontend/design-system@4.0.1
+
+## 6.0.0
+
+### Minor Changes
+
+- db2d24d: Translate every web string to English, Spanish and Portuguese through react-intl.
+  - `components` and `design-system` web UI render all text via `formatMessage` with ids
+    namespaced per module; catalogs ship in `@baseapp-frontend/{components,design-system}/locales`.
+    Shared `common/` hooks keep their translated strings (comment action labels), so native
+    screens that use them need an `IntlProvider` ancestor too.
+  - Default prop strings (e.g. `cancelText`, `placeholder`, `title`) are now translated fallbacks;
+    passing the prop still overrides them.
+  - `utils`: `getZodMessages(intl)`, `ZOD_MESSAGE_DESCRIPTORS` and the `IntlFormatter` type.
+  - `authentication`: intl factories next to every validation schema
+    (`getLoginValidationSchema`, `getSignUpValidationSchema`, `getCodeValidationSchema`, …) and a
+    new `mfaFormOptions` option on `useLogin`. Existing schema constants are unchanged.
+  - Web components that render text now require an `IntlProvider` ancestor (the package test
+    providers include one). The provider ships only the `common.*` catalog: merge the
+    `locales` exports of `utils`, `design-system`, `components` (and `wagtail`) per locale with
+    the app's own and pass the `{ en, es, pt }` map through `additionalMessages`, otherwise
+    those strings fall back to English. Setup is documented in `packages/i18n/README.md`.
+
+### Patch Changes
+
+- Updated dependencies [db2d24d]
+  - @baseapp-frontend/design-system@4.0.0
+  - @baseapp-frontend/utils@4.4.0
+  - @baseapp-frontend/authentication@9.0.0
+  - @baseapp-frontend/graphql@5.0.0
+
+## 5.0.0
+
+### Major Changes
+
+- 7fef43d: Upgrade zod from 3.25.7 to 4.6.7 and `@hookform/resolvers` from 5.0.1 to 5.9.2. zod 3 is affected
+  by CVE-2023-54404 (HIGH), which is only fixed in zod 4.6.6.
+
+  **Breaking:** the exported validation schemas are now zod 4 schemas, and the `validationSchema`
+  option of `useChangePassword`, `useResetPassword`, `useRecoverPassword`, `useRequestEmailChange` and
+  `useMfaActivateConfirm` expects a zod 4 schema. Consumers that build custom schemas or extend ours
+  (including a `zodResolver` passed through `formOptions`) must install zod 4. The `ZodType`-typed options are now typed
+  `z.ZodType<Form, Form>`, because zod 4 defaults a schema's input type to `unknown`. See the
+  [zod 4 migration guide](https://zod.dev/v4/changelog); the APIs this package uses (`min`, `max`,
+  `regex`, `email`, `nonempty`, `refine`, `{ message }`) work unchanged.
+
+### Patch Changes
+
+- Updated dependencies [f9c934f]
+- Updated dependencies [7fef43d]
+- Updated dependencies [7fef43d]
+  - @baseapp-frontend/utils@4.3.1
+  - @baseapp-frontend/design-system@3.0.1
+  - @baseapp-frontend/authentication@8.0.0
+  - @baseapp-frontend/graphql@4.0.0
+
+## 4.0.0
+
+### Major Changes
+
+- ea37437: Comments on mobile can carry file attachments, like on web: attach photos and videos from the
+  library or any file from the document picker, watch them upload above the composer, and see (and
+  open) a comment's files under it. Editing a comment lists its files with a remove button and accepts
+  new ones; as on web, removals delete and uploads attach right away.
+
+  **Breaking:** `FileUploadProgress.file` is now typed `UploadSource` instead of `File`, because a
+  native upload has no `File`. A web `File` passed in is wrapped automatically and its `name`, `size`
+  and `type` read the same; code that read `File`-only members off `fileProgress.file` (`slice`,
+  `lastModified`, passing it to `URL.createObjectURL`) has to keep its own reference to the original
+  file instead.
+
+  The upload pipeline is now shared across platforms instead of being web-only:
+  - **`UploadSource`**: every upload entry point (`uploadFile`, `addFile`, `handleFilesSelected`)
+    accepts a web `File` or an `UploadSource` (`name`, `size`, `type`, `readChunk(start, end)`,
+    optional `dispose()`). Chunks are read lazily inside the concurrency slot, so a native upload holds
+    at most `MAX_CONCURRENT_CHUNKS` chunks in memory, and a retried chunk reuses the bytes it already
+    read. `dispose` runs when an upload leaves the store.
+  - A chunk whose upload was paused or removed during a retry backoff no longer starts a new request,
+    and `clearScope` now aborts the uploads it removes.
+  - **`filterSelectedFiles`** / **`describeRejectedFiles`**: the count/size/type rules both pickers
+    apply. Size and type are only checked when given (the backend enforces its own limits and the
+    error is toasted). The web file input now also drops files whose type is outside a given
+    `acceptedFileTypes` (the `accept` attribute alone can be bypassed from the OS picker).
+  - **`COMMENT_FILE_ATTACHMENT_LIMITS`** (`comments/common`): `{ maxFiles: 5 }`, shared by web and
+    mobile.
+  - **`files/native`**: `useNativeFilePicker`, `createNativeUploadSource`, `UploadingFilesList`,
+    `AttachedFilesList`, `EditableFilesList`, `FileChip`. A picked file's name gets the extension its
+    type implies when it has none, and a HEIC photo the picker converted to JPEG is renamed `.jpg`,
+    since the backend types files by extension.
+  - Native `SocialInput` takes `SocialUpsertActionsProps`, and `SocialInputDrawer` takes a `Footer`
+    that the sheet grows to fit (`Placeholder` gets the matching `footerHeight`).
+  - `@baseapp-frontend/design-system`: native `AttachmentIcon`.
+
+### Patch Changes
+
+- 42adc28: Support the backend's anonymous uploads and private files. The upload hooks keep the
+  `uploadToken` an anonymous upload gets at initiation and send it back on complete and abort
+  (`X-File-Upload-Token`) and on `fileAttachToTarget` (`uploadTokens`); logged-in uploads are
+  unchanged. `AttachedFileItem` disables Download when the file has no `url`, which private files
+  return for viewers without access.
+  With `autoAttach: false`, `onUploadComplete` also receives the upload tokens of the files
+  (`(fileRelayIds, uploadTokens)`), since the files leave the upload store before the caller attaches them.
+- 2dfb84d: Files that finish uploading after a retry or resume are now attached to their target when
+  `autoAttach` is on (e.g. editing a comment on web). Before, only files that finished in the
+  original batch were attached: the retry/resume buttons run their own `useChunkedUpload`, so the
+  upload completed but was never attached and disappeared on reload. `useFileUploadLogic` now picks
+  completed uploads in its target's scope up from the upload store, and removes them from the store
+  once attached so they no longer show as a duplicate chip.
+  An attach that fails is not resent automatically; it is retried with the next upload the user
+  starts, so a persistent error no longer resends the mutation on every render.
+  An attach the server rejects (errors in the mutation payload) is handled the same way: the file
+  stays listed and is retried with the next upload, instead of being dropped.
+  With `autoAttach: false`, uploads that finish through retry or resume are now reported to the caller
+  too, through `onUploadComplete([fileRelayId], uploadTokens)`, and an upload finishing during a batch
+  is no longer dropped unreported when the batch clears its own files.
+- 5a244bc: Support relative API addresses, so one web deployment can serve several hosts that each call the API on their own host (for example one subdomain per customer). Setting `NEXT_PUBLIC_API_BASE_URL=/v1`, `NEXT_PUBLIC_RELAY_ENDPOINT=/graphql` and `NEXT_PUBLIC_WS_RELAY_ENDPOINT=/graphql` makes the browser call the host the page is on, including the GraphQL websocket (`ws(s)://<page host>/graphql`, resolved at each connection attempt). Server-side calls (SSR, route handlers, middleware token refresh), which have no page address, go to the new server-only `INTERNAL_API_ORIGIN` (e.g. `http://web:8000`) and send the incoming request's host as `X-Forwarded-Host`, plus its `X-Forwarded-Proto` / `X-Forwarded-Protocol` when present, so the API knows which host the user is on; they throw a clear error when `INTERNAL_API_ORIGIN` is missing. This covers `baseAppFetch` (and with it Relay's `httpFetch` and `loadSerializableQuery`), the axios instances, `getAccessToken` and `preAuthenticateJWT` (both now take an optional `{ host }` to override the forwarded host). New helpers: `resolveApiUrl`, `resolveWebSocketUrl`, `getWebSocketClientUrl` and `isRelativeUrl`. Absolute addresses behave exactly as before, with no added headers, so existing projects need no change. The profile share link follows the same rule: a relative `NEXT_PUBLIC_APP_BASE_URL` (e.g. `/`) makes it use the host the user is on; absolute and unset values copy what they did before.
+- Updated dependencies [5a244bc]
+- Updated dependencies [ea37437]
+  - @baseapp-frontend/utils@4.3.0
+  - @baseapp-frontend/graphql@3.0.0
+  - @baseapp-frontend/authentication@7.0.0
+  - @baseapp-frontend/design-system@3.0.0
+
+## 3.0.1
+
+### Patch Changes
+
+- fee7012: Comment attachments accept any file type (videos included) and any size. The comment composer and
+  comment edit no longer restrict uploads to PNG/JPG/PDF up to 100MB, and `useFileSelect` /
+  `FileUploadDropzone` no longer default to a 100MB cap; pass `maxFileSize` / `acceptedFileTypes` to
+  restrict them. Limits are left to the backend (`MAX_FILE_UPLOAD_SIZE`): when it rejects an upload,
+  its reason is shown on the file and in an error toast instead of axios' generic "Request failed with
+  status code 400". This includes a rejected part upload: `uploadChunk` keeps the response body
+  and `uploadChunks` passes it on after its retries. `FileUploadDropzone` treats only an omitted
+  `maxFileSize` as unlimited, so an explicit `0` is enforced. `formatFileSize` now reports gigabytes.
+  A non-JSON error body (e.g. a proxy's HTML error page) shows the generic message instead of its
+  first character, and nested DRF errors show their first message instead of `[object Object]`.
+- 5ee95e2: `File.fileSize` is a `BigInt` in the GraphQL schema, so files over 2 GB report their size. The
+  shared Relay config maps `BigInt` to `number`, keeping `fileSize` typed as a number.
+  - @baseapp-frontend/authentication@6.0.1
+  - @baseapp-frontend/design-system@2.1.2
+  - @baseapp-frontend/graphql@2.0.2
+  - @baseapp-frontend/utils@4.2.1
+
+## 3.0.0
+
+### Major Changes
+
+- 649fb4f: **Breaking:** the payments components take destinations instead of click handlers, so
+  they render links rather than buttons that push. Links prefetch on hover and give a
+  client-side transition; every one of these destinations is known at render, so none of
+  them needed a handler.
+  - `SubscriptionCard`: `onManageClick` / `onSubscribeClick` → `manageHref` /
+    `subscribeHref`
+  - `ConfirmationSubscriptionModal`: `planDetails` → `planDetailsHref`. A project passing
+    its own modal to `CheckoutComponent` has to update its props to match.
+  - `FreePlanComponent`: `onPlanChange` → `planChangeUrl` (internal, listed for
+    completeness)
+
+  `AvailableSubscriptions` and `CheckoutComponent` are unchanged — they still take
+  `manageSubscriptionUrl` and `planDetailsUrl`, so a project using only those needs no
+  change.
+
+- 00a421e: **Breaking:** thumbnail fields resolve to a `String` URL instead of an object, so every
+  Relay document that selected a sub-field on one of them has to drop its selection set.
+  This needs the matching backend, where `ThumbnailField` now returns a `String` — an older
+  backend paired with this version (or the reverse) fails Relay compilation rather than
+  failing at runtime.
+
+  Affected fields: `image(width:, height:)`, `avatar(width:, height:)` and
+  `bannerImage(width:, height:)` on every type exposing them.
+
+  Migration — in your own GraphQL documents:
+
+  ```graphql
+  # before
+  image(width: 100, height: 100) {
+    url
+  }
+
+  # after
+  image(width: 100, height: 100)
+  ```
+
+  and wherever you read the value:
+
+  ```ts
+  // before
+  src={profile.image?.url}
+  // after
+  src={profile.image ?? undefined}
+  ```
+
+  Relay compilation fails loudly on anything missed (`Expected no selections on scalar
+field 'image' of type 'Profile'`), so `pnpm relay` locates every remaining site.
+
+  Fragments updated in this package, for reference when diffing a fork:
+  `ActivityLogsFragment`, `CommentItem`, `ContentPostImage`, `AddContactToGroupItem`,
+  `MessagesList`, `RoomTitle`, `SingleChatDetailsFragment`, `NotificationItem`,
+  `InviteMembersSearch`, `ProfileComponent`, `ProfileItem`.
+
+  Mock payloads in tests and stories need the same treatment — a fixture still shaped
+  `image: { url }` normalises to `undefined` and the component silently renders nothing
+  rather than failing.
+
+## 2.1.5
+
+### Patch Changes
+
+- edeea97: Fix unsent message text carrying over to another conversation. `ChatRoom` kept the same `SendMessage` form mounted when the selected room changed, so a draft typed in one chat stayed in the input (with the send button active) after switching, and sending it posted to the wrong room. Unsent messages are now saved per room and per profile by the new `useMessageDraft` hook: in `localStorage` on web (`SendMessage`) and in `AsyncStorage` on mobile (`MessageCreate`). Each room restores its own draft when it's opened again, including after a page reload or an app restart, and the draft is cleared once the message is sent or the text is deleted. `ChatRoom` keys `SendMessage` by `roomId` so a room you haven't typed in opens with an empty box. `@react-native-async-storage/async-storage` is now a dependency of `@baseapp-frontend/components`. `SocialInput` now reads both `formState.isValid` and `formState.isDirty` on every render, so its send button enables for a restored draft even when the room mounts inside a suspended boundary.
+
+## 2.1.4
+
+### Patch Changes
+
+- Updated dependencies [30e9160]
+  - @baseapp-frontend/design-system@2.1.2
+
+## 2.1.3
+
+### Patch Changes
+
+- 9229430: Allow scrolling through long biographies on native profile screens. `ProfileComponent` rendered inside a non-scrolling `PageViewWithHeader`, so a long bio pushed the Edit/Share actions below the screen edge with no way to reach them. It now renders in the design-system `ScrollView` (`avoidKeyboard={false}`, since the screen has no inputs), with the horizontal and bottom padding moved to a `flexGrow: 1` content container so short profiles still fill the screen.
+
+## 2.1.2
+
+### Patch Changes
+
+- be2d578: Fix the native chat rooms list not resting at the bottom, leaving its last card untappable with 20+ rooms. `InfiniteScrollerView` sized its container with `height: '100%'`, which resolves against the whole parent rather than the space left over — and on the Messages screen the list is the last child of a flex column that also holds the title, search input and tabs, so its scroll viewport ran past the bottom of the screen. iOS caps scrolling at `contentHeight - viewportHeight`, making that overhang unreachable: the list snapped back short of the end and the final cards sat below the device edge. The container now uses `flex: 1` so it takes only the remaining space, which also fixes the same overflow in the add-contact-to-group list (previously papered over with a 40px content padding); `CreateRoomList` and `NotificationsList` pin the height in their own wrappers and are unaffected. The list's own footer spacer supplies the gap below the last card.
+- 7a55042: Fix group member selection going out of sync with the actual group. `GroupDetailsPage` wrote the viewed group's members into the app-wide group-chat store and never cleared them, so the new group flow rendered those members pre-checked and disabled; it now clears the draft on unmount. It also only wrote that context on mount, while the add-members and edit-group screens reset the store when they finish and leave it mounted underneath — so after adding a member once, reopening "Add members" lost the room id ("Room ID is missing") and showed existing members as unselected. The context is now re-established on focus, `UpdateChatRoomMutation` returns `participantIds` so newly added members are reflected right away, and `resetGroupChat` clears `roomId` (it was missing from the initial state, so Zustand's shallow merge left it behind). `setExistingParticipants` and `setRoomId` now no-op when the value is unchanged, so re-establishing the context on focus does not re-render every store consumer on each incoming message.
+- 103adad: Fix formatted text in received chat messages being unreadable. The shared `Markdown` inline-code highlight is a light surface, so on the dark bubble of a received message the light text sat on a light highlight; `MessageContent` now uses a translucent grey highlight for inline code in received messages. The chat rooms list preview also strips the inline HTML tags the markdown editor emits (e.g. underline as `<u>`), so it shows `HEllo` instead of `<u>HEllo</u>`.
+- Updated dependencies [be2d578]
+- Updated dependencies [99086c8]
+  - @baseapp-frontend/design-system@2.1.1
+  - @baseapp-frontend/graphql@2.0.2
+
+## 2.1.1
+
+### Patch Changes
+
+- Web Add contact to multiple groups
+
+## 2.1.0
+
+### Minor Changes
+
+- React Native comments, sharing all logic with web through a common hook layer.
+
+  **Native (`comments/native`)**: full comments experience — create, reply (with thread auto-expand after submitting), edit and delete via a long-press action sheet gated on permissions, pin/unpin with a pinned-first re-sort, infinite scrolling, a thread-depth cap, a single morphing bottom composer (`BaseComments` + `useCommentComposer` over one always-mounted `SocialInputDrawer`), and tappable author avatar/name that open the profile (navigates only when the profile has a registered `urlPath`).
+
+  **Shared logic (`comments/common`)**: the behavior both platforms consume now lives in common hooks — `useCommentCreateForm` / `useCommentUpdateForm` (form + submit, connection-id derivation, `setFormRelayErrors`, reset-on-success, optional mentions), `useCommentItem` (replies expansion with a consume-once auto-expand signal, reply targeting, deletion, profile URL), `useCommentActions` (headless share/pin/edit/delete descriptors owning the pin mutation), an extended `useCommentList` (`comments`, stable `refetchWithOrder`), and utils (`getCommentsConnectionId`, `getNextClientMutationId`, `toCommentEditTarget`). The `CommentReplyProvider` store is platform-neutral (generic `commentItemRef`), gains `editingComment` (mutually exclusive with reply mode) and `commentIdToExpand`, and `useCommentReply` accepts a selector for per-item subscriptions.
+
+  **Web**: `CommentCreate`, `CommentUpdate`, `CommentItem`, and `useCommentOptions` are now thin UI layers over the shared hooks — props and behavior unchanged.
+
+  Native `CommentsListProps`/`CommentItemProps` no longer accept `onReply`/`onLongPress`/`commentIdToExpand`/`onEdit`/`target` (reply targeting and the action sheet flow through the reply store and `CommentActionsProvider`), and native `CommentItem` must render inside `Comments`/`BaseComments`.
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@2.1.0
+
+## 2.0.3
+
+### Patch Changes
+
+- 57ab98e: Prevent sending messages that contain only whitespace: reject markdown-escaped whitespace-only bodies (e.g. `&#x20;`) in the social upsert validation schema and run validation on the native MessageCreate submit
+
+## 2.0.2
+
+### Patch Changes
+
+- Updated dependencies [5200c84]
+- Updated dependencies [087d0b5]
+  - @baseapp-frontend/design-system@2.0.1
+  - @baseapp-frontend/utils@4.2.1
+  - @baseapp-frontend/authentication@6.0.1
+  - @baseapp-frontend/graphql@2.0.1
+
+## 2.0.1
+
+### Patch Changes
+
+- RN add contact to multiple Groups
+
+## 2.0.0
+
+### Patch Changes
+
+- 007b2ae: Replace the per-module one-off Relay error handling in mutation hooks (messages, profiles, notifications, comments) and in `InviteMemberDialog`/`BlockButtonWithDialog` with the shared helpers from `@baseapp-frontend/utils` (`sendMutationErrorToast` / `getMutationErrorMessage`). Behavior notes:
+  - Error toasts show the first error message instead of one toast per message.
+  - Hooks whose GraphQL documents select `errors { field messages }` but previously ignored them now surface those payload errors: chat create (1:1 and group), chat delete/unread/archive message flows, `profileUserRoleUpdate`, and the leave-group flow. Hooks whose payload errors are already form-handled by their components (send/edit message, chat room update, organization create, comment create/update) stay transport-only to avoid double display.
+  - `ReadMessages` stays transport-only on purpose: it fires passively from `useEffect`s, so payload validation errors would surface as unattributable toasts during navigation.
+  - `useCreateChatRoomMutation` no longer activates the chat room (`setChatRoom`) on an error response, and `GroupChatCreate` drops its duplicate generic toast (the hook now toasts the specific message; field errors still map to the form).
+  - `RemoveMember` no longer shows "Member removed successfully" when the mutation completes with top-level GraphQL errors.
+  - `BlockButtonWithDialog` no longer closes the dialog and toasts success when the mutation returns transport errors.
+
+- c2f042d: Fix React console warnings in web components by filtering non-DOM props through shouldForwardProp, correcting invalid CSS values, adding missing list keys, and fixing FileUploadButton prop forwarding
+- Updated dependencies [007b2ae]
+- Updated dependencies [c2f042d]
+  - @baseapp-frontend/utils@4.2.0
+  - @baseapp-frontend/design-system@2.0.0
+  - @baseapp-frontend/authentication@6.0.0
+  - @baseapp-frontend/graphql@2.0.0
+
+## 1.8.0
+
+### Minor Changes
+
+- feat: member invite dialog for ProfileMembers
+  - Add an "Add Member" flow: a dialog with an `allProfiles` typeahead (results in a portaled Popper) plus removable chips for selected profiles and free-text emails.
+  - Existing profiles are added via `profileUserRoleCreate(usersIds)`; typed emails go through `profileSendInvitation`.
+  - Gated on the new `canAddMember` permission.
+  - Newly added/invited members are prepended into the list via Relay's `@prependNode` connection directive instead of refetching.
+- feat: expired-invitation handling in ProfileMembers
+  - Extend `MemberItemFragment` with `invitedEmail` and `invitationExpiresAt`.
+  - Add `ResendInvitation` (`profileResendInvitation`) and `CancelInvitation` (`profileCancelInvitation`) mutations.
+  - Render expired invitations in the members list — including email-only invites with no account — with an "Expired" label and an action dropdown (Resend Invitation / Remove); dialogs lifted to fragment level.
+
+## 1.7.0
+
+### Minor Changes
+
+- feat: shared flat-page components for web and native
+  - Add a `pages` module split across web and native over the shared `pages/common` fragments/queries, exported at `@baseapp-frontend/components/pages/web` and `@baseapp-frontend/components/pages/native`.
+  - `pages/web` `PageComponent` renders the page title, admin edit/delete links, the Markdown body, and comments.
+  - `pages/native` `PageComponent` renders the page title and HTML body via `@native-html/render`, with tightened block spacing and web-like margin collapsing; anchor taps route internal `/…` paths through expo-router and open only allow-listed external schemes (`http(s)`, `mailto`, `tel`).
+  - Add `@native-html/render`, `highlight.js`, and `rehype-highlight` dependencies.
+- feat: native "go to profile" navigation in messages
+  - Add the `getProfilePath` helper (prefers the profile's `urlPath`, falls back to `/profile/:id`).
+  - Expose the other participant's profile `urlPath` and `id` on `RoomTitleFragment`.
+  - Wire "go to profile" from the chat list, chat room, single-chat details, and group member options.
+
+## 1.6.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/graphql@1.4.3
+
+## 1.6.0
+
+### Minor Changes
+
+- fix: include groups in active/unread chat tabs and overlay tab loading spinner
+  - Drop `defaultValue: false` on `isGroup` in `RoomsListFragment` so unset means "no filter" (returns both group and non-group rooms).
+  - In `AllChatRoomsList`, send `isGroup: true` only on the Groups tab and `null` on Active / Unread / Archived, so groups also appear in those tabs.
+  - Update `useRoomListSubscription` connection matcher to treat a `null`, `isGroup` on a stored connection as "match any room", so newly arrived group rooms slot into Active / Unread / Archived connections.
+  - Render the tab loading `CircularProgress` overlaid on top of the tab label (LoadingButton-style) instead of pushing it to the side, keeping the tab width stable while refetching.
+
+## 1.5.26
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/authentication@5.1.3
+  - @baseapp-frontend/utils@4.0.9
+  - @baseapp-frontend/graphql@1.4.2
+  - @baseapp-frontend/design-system@1.2.13
+
+## 1.5.25
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/authentication@5.1.2
+  - @baseapp-frontend/design-system@1.2.12
+  - @baseapp-frontend/utils@4.0.8
+  - @baseapp-frontend/graphql@1.4.1
+
+## 1.5.24
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/graphql@1.4.0
+
+## 1.5.23
+
+### Patch Changes
+
+- Add `useFormMentions` hook and `withMentionsInSocialInputProps` helper for wiring `MarkdownEditorField` mentions into `SocialInput`-based forms.
+- Comments, messages, and content-feed mutations now thread `mentionedProfileIds` through their submit payloads.
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.11
+  - @baseapp-frontend/utils@4.0.7
+  - @baseapp-frontend/authentication@5.1.1
+  - @baseapp-frontend/graphql@1.3.10
+
+## 1.5.22
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.10
+
+## 1.5.21
+
+### Patch Changes
+
+- Add Extra Centered Header component
+
+## 1.5.20
+
+### Patch Changes
+
+- Make notifications subscription customizable
+- Fix duplicate Older divider when mark as read
+
+## 1.5.19
+
+### Patch Changes
+
+- Use `Mardown` componentes on `comments`, `messages` and `content-feed` modules.
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.9
+
+## 1.5.18
+
+### Patch Changes
+
+- Export MarkAllAsReadButton and EmptyState
+
+## 1.5.17
+
+### Patch Changes
+
+- `ActionsOverlay` wont open if there is no option available (e.g. unlogged users)
+- `CommentsList` returns `EmptyState` when no comments exist.
+- `SocialInput` have the `mode` set to `plain-text`.
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.8
+
+## 1.5.16
+
+### Patch Changes
+
+- Improve Notifications Customization"
+
+## 1.5.15
+
+### Patch Changes
+
+- ReactionButton know accepts an optional `onClick` prop.
+
+## 1.5.14
+
+### Patch Changes
+
+- Make comments more flexibe
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.7
+
+## 1.5.13
+
+### Patch Changes
+
+- Creates a resuable hook `useFollowToggle` and simplify `FollowToggleButton`. Create `formatFollowCount` and removes numbro dependency.
+
+## 1.5.13
+
+### Patch Changes
+
+- Added the `useRequestEmailChange` hook and some icons and illustrations.
+- Updated dependencies
+  - @baseapp-frontend/authentication@5.1.0
+  - @baseapp-frontend/graphql@1.3.9
+
+## 1.5.11
+
+### Patch Changes
+
+- Fixed infinite loop issue in `ProfileComponent`, added border prop to `AvatarWithPlaceholder` component
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.6
+
+## 1.5.10
+
+### Patch Changes
+
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.5
+
+## 1.5.9
+
+### Patch Changes
+
+- Remove member from group on mobile
+
+## 1.5.8
+
+### Patch Changes
+
+- Group chat updates on mobile
+
+## 1.5.7
+
+### Patch Changes
+
+- Allow disabling the sidebar footer (`NavAccountSection`).
+
+## 1.5.6
+
+### Patch Changes
+
+- Improve CustomAppBarProps
+
+## 1.5.5
+
+### Patch Changes
+
+- Add chevron icon customizations
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.4
+
+## 1.5.4
+
+### Patch Changes
+
+- Introduces an opt-in alternative navbar layout for `BaseApp`, controlled by the `enableHeader` prop on `NavigationLayout` (defaults to `true`). When `enableHeader` is set to `false`, the top header is hidden on desktop viewports and the profile and notification components are moved into the sidebar. Mobile and tablet viewports continue to show the header regardless of this setting. This is not a breaking change—existing behavior is preserved by default.
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.3
+
+## 1.5.3
+
+### Patch Changes
+
+- Add Toggle group admin feature
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.2
+
+## 1.5.2
+
+### Patch Changes
+
+- Add RN single chat details
+- Updated dependencies
+  - @baseapp-frontend/design-system@1.2.1
+
+## 1.5.1
+
+### Patch Changes
+
+- Refactor to profile settings to have permission checking, static routes for each tab and utilize preloaded queries
+
 ## 1.5.0
 
 ### Minor Changes
 
 - Navigation components now support extended customization through new optional properties for drawer configuration, slot customization, and toggle button styling, enabling more flexible navigation component theming and behavior configuration.
+
 ## 1.4.20
 
 ### Patch Changes

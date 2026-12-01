@@ -5,6 +5,8 @@ import Cookies from 'js-cookie'
 import { LANGUAGE_COOKIE_NAME } from '../../../constants/cookie'
 import { SERVICES_WITHOUT_TOKEN } from '../../../constants/fetch'
 import { ACCESS_KEY_NAME, REFRESH_KEY_NAME } from '../../../constants/jwt'
+import { isRelativeUrl } from '../../api/isRelativeUrl'
+import { resolveApiUrl } from '../../api/resolveApiUrl'
 import { awaitSessionRecovery } from '../../auth/awaitSessionRecovery'
 import { getExpoConstant } from '../../expo'
 import { buildQueryString } from '../../string'
@@ -65,6 +67,14 @@ export const createAxiosInstance = ({
   }
 
   const requestInterceptorId = instance.interceptors.request.use(async (request) => {
+    if (isRelativeUrl(request.baseURL)) {
+      const { url: apiBaseUrl, headers: forwardedHeaders } = await resolveApiUrl(request.baseURL)
+      request.baseURL = apiBaseUrl
+      Object.entries(forwardedHeaders).forEach(([name, value]) => {
+        request.headers[name] = value
+      })
+    }
+
     const requestWithRetryState = request as typeof request & AuthRecoveryRetryRequest
     const isRetriedRequest = Boolean(requestWithRetryState.authRecoveryRetried)
     const isAuthTokenRequired = !servicesWithoutToken.some((regex) => regex.test(request.url || ''))
@@ -130,7 +140,7 @@ export const createAxiosInstance = ({
 
   const responseInterceptorId = instance.interceptors.response.use(
     (response) => {
-      const contentTypeHeader = response.headers?.['content-type'] || ''
+      const contentTypeHeader = String(response.headers?.['content-type'] ?? '')
       const isJsonResponse = contentTypeHeader.includes('application/json')
 
       if (isJsonResponse && response.data && camelizeResponseDataKeys) {
@@ -195,7 +205,7 @@ export const createAxiosInstance = ({
         }
       }
 
-      const contentTypeHeader = error.response?.headers?.['content-type'] || ''
+      const contentTypeHeader = String(error.response?.headers?.['content-type'] ?? '')
       const isJsonError = contentTypeHeader.includes('application/json')
 
       if (isJsonError && error.response?.data) {

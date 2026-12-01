@@ -1,18 +1,18 @@
 {
   "extends": "@baseapp-frontend/tsconfig/lib.json",
   "compilerOptions": {
-    "types": ["node", "jest"],
+    "types": ["node", "vitest/globals"],
     "outDir": "./dist"
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
     "**/*.d.ts",
+    "**/*.json",
     ".eslintrc.js",
     "*.ts",
     "*.tsx",
-    "index.d.ts",
-    "jest.config.ts"
+    "index.d.ts"
   ],
   "exclude": ["node_modules", "dist"]
 }
