@@ -1,10 +1,13 @@
 // exports common reports code
 
-export * from './graphql/mutations/ReportCreate'
-export * from './graphql/queries/ReportTypeList'
+export {
+  ReportCreateMutationQuery,
+  useReportCreateMutation,
+} from './graphql/mutations/ReportCreate'
+export { ReportTypeListQuery } from './graphql/queries/ReportTypeList'
 
 export { default as useReportFlow } from './hooks/useReportFlow'
 export type * from './hooks/useReportFlow/types'
 
-export * from './constants'
+export { OTHER_REPORT_TYPE_KEY, REPORT_MESSAGES, REPORT_STEPS } from './constants'
 export type * from './types'

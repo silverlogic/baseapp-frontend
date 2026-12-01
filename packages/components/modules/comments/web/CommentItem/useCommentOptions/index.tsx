@@ -27,7 +27,7 @@ const useCommentOptions = ({
     share: <LinkIcon />,
     pin: <PinIcon sx={{ color: comment?.isPinned ? 'info.main' : 'action.active' }} />,
     edit: <PenEditIcon />,
-    report: <FlagIcon />,
+    report: <FlagIcon sx={{ fontSize: 18, color: 'action.active' }} />,
   }
 
   return actions.map((action) => ({
