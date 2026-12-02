@@ -5,7 +5,7 @@ import { useResponsive } from '@baseapp-frontend/design-system/hooks/web'
 import { Button, Typography } from '@mui/material'
 import { FormattedMessage } from 'react-intl'
 
-import { REPORT_MESSAGES } from '../constants'
+import { REPORT_MESSAGES } from '../../../common'
 import { ConfirmationStepProps } from '../types'
 
 const ConfirmationStep: FC<ConfirmationStepProps> = ({ reportType, onClose }) => {
@@ -15,8 +15,7 @@ const ConfirmationStep: FC<ConfirmationStepProps> = ({ reportType, onClose }) =>
     <>
       <Typography variant="h5" textAlign={smDown ? 'center' : 'left'}>
         <FormattedMessage
-          id="profiles.report.confirmation.title"
-          defaultMessage="Thanks for reporting {reportType}"
+          {...REPORT_MESSAGES.confirmationTitle}
           values={{ reportType: reportType?.label }}
         />
       </Typography>
