@@ -1,9 +1,14 @@
 import { FC, startTransition } from 'react'
 
 import { Box } from '@mui/material'
+import { useRouter } from 'next/navigation'
 import { useFragment } from 'react-relay'
 
-import { NotificationItemFragment, useNotificationsMarkAsRead } from '../../../common'
+import {
+  NotificationItemFragment,
+  resolveNotificationHref,
+  useNotificationsMarkAsRead,
+} from '../../../common'
 import DefaultNotificationItemRenderer from './NotificationItemRenderer'
 import { NotificationItemProps } from './types'
 
@@ -16,6 +21,7 @@ const NotificationItem: FC<NotificationItemProps> = ({
   const notification = useFragment(NotificationItemFragment, notificationRef)
 
   const [commitMutation] = useNotificationsMarkAsRead()
+  const router = useRouter()
 
   const markAsRead = () => {
     if (notification.unread) {
@@ -32,6 +38,11 @@ const NotificationItem: FC<NotificationItemProps> = ({
           })
         },
       })
+    }
+
+    const href = resolveNotificationHref(notification.data?.notification_url)
+    if (href) {
+      router.push(href)
     }
   }
 
