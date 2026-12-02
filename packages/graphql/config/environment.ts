@@ -141,6 +141,13 @@ const wsClient = createClient({
   webSocketImpl: WebSocket,
 })
 
+/**
+ * Drops the current WebSocket so the next connection re-reads `connectionParams`
+ * (e.g. after the current profile changed). Active subscriptions resubscribe on the
+ * new connection through the client's retry logic; with none, the next one reconnects lazily.
+ */
+export const reconnectWebSocket = () => wsClient.terminate()
+
 const websocketFetch = (request: RequestParameters, variables: Variables): Observable<any> =>
   Observable.create((sink) => {
     if (!request.text) {

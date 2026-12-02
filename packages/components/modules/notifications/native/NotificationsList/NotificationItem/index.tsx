@@ -1,9 +1,14 @@
 import { FC } from 'react'
 
+import { type Href, useRouter } from 'expo-router'
 import { Pressable } from 'react-native'
 import { useFragment } from 'react-relay'
 
-import { NotificationItemFragment, useNotificationsMarkAsRead } from '../../../common'
+import {
+  NotificationItemFragment,
+  resolveNotificationHref,
+  useNotificationsMarkAsRead,
+} from '../../../common'
 import DefaultNotificationItemRenderer from './NotificationItemRenderer'
 import { NotificationItemProps } from './types'
 
@@ -15,12 +20,11 @@ const NotificationItem: FC<NotificationItemProps> = ({
   const notification = useFragment(NotificationItemFragment, notificationRef)
 
   const [commitMutation] = useNotificationsMarkAsRead()
+  const router = useRouter()
 
   const markAsRead = () => {
     if (notification.unread) {
       commitMutation({
-        // TODO: check whether this is needed (clicking on a notification should navigate to the underlying comment,
-        // so the screen will not remain visible). If needed, check whether we can use optimistic updates
         onCompleted: refetch,
         variables: {
           input: {
@@ -29,6 +33,11 @@ const NotificationItem: FC<NotificationItemProps> = ({
           },
         },
       })
+    }
+
+    const href = resolveNotificationHref(notification.data?.notification_url)
+    if (href) {
+      router.push(href as Href)
     }
   }
 
