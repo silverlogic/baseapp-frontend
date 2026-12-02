@@ -1,6 +1,7 @@
 import type { ResolveApiUrlOptions } from '@baseapp-frontend/utils/functions/api/resolveApiUrl/types'
 
 import AllAuthApi from '../../../services/allauth'
+import AllAuthMfaApi from '../../../services/allauthMfa'
 import AuthApi from '../../../services/auth'
 import type { AllAuthSignupResponse } from '../../../types/allauth'
 import type {
@@ -13,17 +14,45 @@ import type {
 import { mapAllAuthErrorsToFields, parseAllAuthErrorPayload } from '../../access/allauth/utils'
 import { BaseAuthStrategy } from '../base/base-auth-strategy'
 import type { AuthError, AuthResult, SessionMaterial } from '../types'
-import { ALLAUTH_STRATEGY_ID } from './constants'
+import { ALLAUTH_STRATEGY_ID, MFA_SESSION_EXPIRED_CODE } from './constants'
 import { mapLoginResponse, mapSignUpResponse } from './utils'
 
 export class AllauthStrategy extends BaseAuthStrategy {
   readonly id = ALLAUTH_STRATEGY_ID
+
+  override readonly capabilities = { mfa: true }
 
   async login(input: LoginRequest): Promise<AuthResult> {
     try {
       const response = await AllAuthApi.login(input)
       return mapLoginResponse(response)
     } catch (error) {
+      return this.throwAuthError(error)
+    }
+  }
+
+  override async verifyMfa({
+    ephemeralToken,
+    code,
+  }: {
+    ephemeralToken: string
+    code: string
+  }): Promise<AuthResult> {
+    try {
+      const response = await AllAuthMfaApi.authenticate2fa({ code, sessionToken: ephemeralToken })
+      return mapLoginResponse(response)
+    } catch (error) {
+      const payload = parseAllAuthErrorPayload(error)
+      // The pending login expired (or was abandoned): allauth answers 401 with login/signup flows
+      // and no field errors. Surface a dedicated code so the UI can send the user back to login.
+      if (payload?.status === 401 && !payload.errors?.length) {
+        const err = Object.assign(new Error('Your login session expired. Please log in again.'), {
+          code: MFA_SESSION_EXPIRED_CODE,
+          status: 401,
+          cause: error,
+        })
+        throw err
+      }
       return this.throwAuthError(error)
     }
   }

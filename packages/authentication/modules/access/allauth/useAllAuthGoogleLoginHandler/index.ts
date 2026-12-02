@@ -16,6 +16,8 @@ import {
 
 export interface UseAllAuthGoogleLoginHandlerOptions {
   onSuccess?: (user: User | null) => void | Promise<void>
+  /** Called when allauth requires a second factor; `ephemeralToken` identifies the pending login. */
+  onMfaRequired?: (ephemeralToken: string) => void | Promise<void>
 }
 
 export const useAllAuthGoogleLoginHandler = (options?: UseAllAuthGoogleLoginHandlerOptions) => {
@@ -31,7 +33,9 @@ export const useAllAuthGoogleLoginHandler = (options?: UseAllAuthGoogleLoginHand
     try {
       const result = mapLoginResponse(response)
 
-      if (
+      if (result.kind === 'mfa_required') {
+        await options?.onMfaRequired?.(result.ephemeralToken)
+      } else if (
         result.kind === 'success' &&
         result.session?.accessToken &&
         result.session?.refreshToken

@@ -66,9 +66,13 @@ export type AuthResult<TUser = User> =
 
 export interface AuthStrategy {
   readonly id: AuthStrategyId
+  /** Optional features the strategy supports; UI gates MFA screens on `capabilities.mfa`. */
+  readonly capabilities: { mfa: boolean }
 
   login(input: LoginRequest): Promise<AuthResult>
   signUp(input: RegisterRequest): Promise<AuthResult>
+  /** Completes a pending MFA login; `ephemeralToken` is the pending session token. */
+  verifyMfa?(input: { ephemeralToken: string; code: string }): Promise<AuthResult>
   preAuthenticate?(token: string, options?: ResolveApiUrlOptions): Promise<JWTResponse>
   /** Ends the server session; `session` is the stored material to authenticate the call with. */
   logout(session?: Pick<SessionMaterial, 'accessToken' | 'sessionToken'>): Promise<void>
