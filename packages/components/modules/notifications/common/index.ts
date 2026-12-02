@@ -9,7 +9,10 @@ export * from './graphql/queries/NotificationsList'
 export * from './graphql/queries/NotificationsPopover'
 export * from './graphql/queries/NotificationUserMenu'
 export * from './graphql/queries/NotificationsSettings'
+export * from './graphql/queries/PushTargetProfile'
 
 export * from './graphql/subscriptions/useNotificationsSubscription'
 
 export * from './constants'
+
+export * from './utils/resolveNotificationHref'
