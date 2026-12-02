@@ -10,6 +10,17 @@ export { default as useSignUp } from './modules/access/useSignUp'
 export { default as useChangePassword } from './modules/access/useChangePassword'
 export { default as useAllAuthGoogleLogin } from './modules/access/allauth/useAllAuthGoogleLogin'
 export { useAllAuthGoogleLoginHandler } from './modules/access/allauth/useAllAuthGoogleLoginHandler'
+export {
+  useVerifyMfa,
+  useTotpSetup,
+  useActivateTotp,
+  useDeactivateTotp,
+  useRecoveryCodes,
+  useRegenerateRecoveryCodes,
+  useReauthenticate,
+} from './modules/mfa-allauth'
+export { ReauthRequiredError } from './services/allauthMfa'
+export { MFA_SESSION_EXPIRED_CODE } from './modules/auth-strategy/allauth/constants'
 
 export {
   default as useCurrentProfile,

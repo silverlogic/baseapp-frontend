@@ -1,7 +1,39 @@
 import { baseAppFetch } from '@baseapp-frontend/utils/functions/fetch/baseAppFetch'
 
+import { parseAllAuthErrorPayload } from '../modules/access/allauth/utils'
 import type { AllAuthLoginResponse, AllAuthResetPasswordRequest } from '../types/allauth'
 import type { ForgotPasswordRequest, LoginRequest, RegisterRequest } from '../types/auth'
+
+/**
+ * allauth answers a password/provider login that still needs a second factor with HTTP 401, and
+ * baseAppFetch throws that body as `Error(JSON.stringify(body))` (snake_case, not camelized).
+ * Recover it as a regular (camelized) login response so it maps to `mfa_required`; any other
+ * error is rethrown untouched.
+ */
+const recoverPendingMfaResponse = (error: unknown): AllAuthLoginResponse => {
+  const payload = parseAllAuthErrorPayload(error) as any
+  const flows: any[] = payload?.data?.flows ?? []
+  const hasPendingMfa = flows.some(
+    (flow) => (flow.is_pending ?? flow.isPending) && String(flow.id).includes('mfa'),
+  )
+  if (payload?.status !== 401 || !hasPendingMfa) {
+    throw error
+  }
+  return {
+    status: 401,
+    data: {
+      flows: flows.map((flow) => ({
+        id: flow.id,
+        isPending: flow.is_pending ?? flow.isPending,
+        types: flow.types,
+      })),
+    },
+    meta: {
+      isAuthenticated: false,
+      sessionToken: payload.meta?.session_token ?? payload.meta?.sessionToken,
+    },
+  } as unknown as AllAuthLoginResponse
+}
 
 /**
  * AllAuth API service for headless authentication endpoints
@@ -12,7 +44,7 @@ export default class AllAuthApi {
     return baseAppFetch(`/_allauth/app/v1/auth/login`, {
       method: 'POST',
       body: { email, password },
-    })
+    }).catch(recoverPendingMfaResponse)
   }
 
   static async googleLogin(googleTokens: { id_token: string }): Promise<AllAuthLoginResponse> {
@@ -30,7 +62,9 @@ export default class AllAuthApi {
     return baseAppFetch(`/_allauth/app/v1/auth/provider/token`, {
       method: 'POST',
       body: payload,
-    })
+      // A logged-out user has no tokens: a 401 here (pending MFA) must not trigger session recovery.
+      servicesWithoutToken: [/.*/],
+    }).catch(recoverPendingMfaResponse)
   }
 
   static logout({
