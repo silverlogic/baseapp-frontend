@@ -1,10 +1,15 @@
 import { useNotification } from '@baseapp-frontend/utils'
 
 import { useIntl } from 'react-intl'
-import { UseMutationConfig, graphql, useMutation } from 'react-relay'
+import { Disposable, UseMutationConfig, graphql, useMutation } from 'react-relay'
 
 import { ReportCreateMutation } from '../../../../../__generated__/ReportCreateMutation.graphql'
 
+/**
+ * Reports any node that implements `ReportsInterface` (profiles, comments, ...).
+ * Selecting `reportsCount` / `myReport` on `target` refreshes the reported record in
+ * the store, so anything already reading them updates without a refetch.
+ */
 export const ReportCreateMutationQuery = graphql`
   mutation ReportCreateMutation($input: ReportCreateInput!) {
     reportCreate(input: $input) {
@@ -14,12 +19,25 @@ export const ReportCreateMutationQuery = graphql`
           created
         }
       }
+      target {
+        ... on Node {
+          id
+        }
+        reportsCount
+        myReport {
+          id
+        }
+      }
+      errors {
+        field
+        messages
+      }
     }
   }
 `
 
 export const useReportCreateMutation = (): [
-  (config: UseMutationConfig<ReportCreateMutation>) => void,
+  (config: UseMutationConfig<ReportCreateMutation>) => Disposable,
   boolean,
 ] => {
   const [commitMutation, isMutationInFlight] =
@@ -27,19 +45,19 @@ export const useReportCreateMutation = (): [
 
   const { sendMutationErrorToast, sendToast } = useNotification()
   const intl = useIntl()
-  const commit = (config: UseMutationConfig<ReportCreateMutation>) => {
+  const commit = (config: UseMutationConfig<ReportCreateMutation>) =>
     commitMutation({
       ...config,
       onCompleted: (response, errors) => {
-        sendMutationErrorToast(undefined, errors)
+        sendMutationErrorToast(response?.reportCreate?.errors, errors)
         config?.onCompleted?.(response, errors)
       },
       onError: (error) => {
         if (error.message.includes('duplicate key value violates unique constraint')) {
           sendToast(
             intl.formatMessage({
-              id: 'profiles.report.alreadyReported',
-              defaultMessage: 'You have already reported this profile.',
+              id: 'reports.alreadyReported',
+              defaultMessage: 'You have already reported this.',
             }),
             { type: 'error' },
           )
@@ -49,7 +67,6 @@ export const useReportCreateMutation = (): [
         config?.onError?.(error)
       },
     })
-  }
 
   return [commit, isMutationInFlight]
 }
