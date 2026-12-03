@@ -1,11 +1,16 @@
 import _axios from 'axios'
+import { getLocales } from 'expo-localization'
+import { getItem } from 'expo-secure-store'
 import humps from 'humps'
+import Cookies from 'js-cookie'
 import { headers as incomingHeaders } from 'next/headers'
 import type { Mock } from 'vitest'
 
 import { createAxiosInstance } from '..'
+import { LANGUAGE_COOKIE_NAME } from '../../../../constants/cookie'
 import { broadcastEvent } from '../../../events'
 import { getExpoConstant } from '../../../expo'
+import { isMobilePlatform } from '../../../os'
 import { getTokenSSR } from '../../../token/getTokenSSR'
 import { isUserTokenValid } from '../../../token/isUserTokenValid'
 import { refreshAccessToken } from '../../../token/refreshAccessToken'
@@ -62,6 +67,24 @@ vi.mock('../../../events', async () => ({
 vi.mock('next/headers', async () => ({
   headers: vi.fn(),
 }))
+vi.mock('../../../os', async () => ({
+  isMobilePlatform: vi.fn(() => false),
+}))
+vi.mock('expo-secure-store', async () => ({
+  getItem: vi.fn(),
+}))
+vi.mock('expo-localization', async () => ({
+  getLocales: vi.fn(() => [
+    { languageTag: 'pt-BR', languageCode: 'pt' },
+    { languageTag: 'en-US', languageCode: 'en' },
+  ]),
+}))
+// The native implementation, which React Native's bundler picks on iOS and Android (the web
+// file returns undefined). The web cases here never reach it: they don't run the native branch.
+vi.mock(
+  '../../../language/getDeviceAcceptLanguage',
+  async () => import('../../../language/getDeviceAcceptLanguage/index.native'),
+)
 vi.mock('../../../expo', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../expo')>()
   return { getExpoConstant: vi.fn(actual.getExpoConstant) }
@@ -553,4 +576,85 @@ describe('createAxiosInstance', () => {
   // TODO: add tests for response interceptor
   // - should decamelize response data by default
   // - should not decamelize response data if `decamelizeResponseData` is false
+  describe('Accept-Language', () => {
+    const runInterceptor = async (headers: Record<string, string | undefined> = {}) => {
+      const {
+        axios: {
+          interceptors: {
+            request: { use },
+          },
+        },
+      } = createAxiosInstance()
+      const [[interceptorFn]] = (use as Mock).mock.calls as any
+      const request = { headers: { ...headers }, url: 'someUrl' }
+      await interceptorFn(request)
+      return request.headers
+    }
+
+    afterEach(() => {
+      ;(isMobilePlatform as Mock).mockReturnValue(false)
+    })
+
+    it('sends the language cookie on the web, as before', async () => {
+      const getCookie = vi.spyOn(Cookies, 'get').mockReturnValue('pt' as any)
+
+      const headers = await runInterceptor()
+
+      getCookie.mockRestore()
+
+      expect(headers['Accept-Language']).toBe('pt')
+      expect(getItem).not.toHaveBeenCalled()
+      expect(getLocales).not.toHaveBeenCalled()
+    })
+
+    it('sends the saved language on native, not the device one', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue('es')
+
+      const headers = await runInterceptor()
+
+      expect(getItem).toHaveBeenCalledWith(LANGUAGE_COOKIE_NAME)
+      expect(headers['Accept-Language']).toBe('es')
+      expect(getLocales).not.toHaveBeenCalled()
+    })
+
+    it('sends the saved language on native over an Accept-Language the request already has', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue('es')
+
+      const headers = await runInterceptor({ 'Accept-Language': 'fr' })
+
+      expect(headers['Accept-Language']).toBe('es')
+      expect(getLocales).not.toHaveBeenCalled()
+    })
+
+    it("sends the device's languages on native when no language is saved", async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue(null)
+
+      const headers = await runInterceptor()
+
+      expect(headers['Accept-Language']).toBe('pt-BR, en-US;q=0.9')
+    })
+
+    it('sends no Accept-Language on the web when no language cookie is set', async () => {
+      const getCookie = vi.spyOn(Cookies, 'get').mockReturnValue(undefined as any)
+
+      const headers = await runInterceptor()
+
+      getCookie.mockRestore()
+      expect(headers).not.toHaveProperty('Accept-Language')
+      expect(getLocales).not.toHaveBeenCalled()
+    })
+
+    it('keeps an Accept-Language passed by the caller on native when no language is saved', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue(null)
+
+      const headers = await runInterceptor({ 'Accept-Language': 'fr' })
+
+      expect(headers['Accept-Language']).toBe('fr')
+      expect(getLocales).not.toHaveBeenCalled()
+    })
+  })
 })

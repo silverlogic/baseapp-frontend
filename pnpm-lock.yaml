@@ -1636,6 +1636,9 @@ importers:
       expo-constants:
         specifier: catalog:react-native
         version: 55.0.16(expo@56.0.12)(react-native@0.83.6(@babel/core@7.29.7)(@react-native/metro-config@0.86.0(@babel/core@7.29.7))(@types/react@19.2.14)(react@19.2.0))
+      expo-localization:
+        specifier: catalog:react-native
+        version: 55.0.19(expo@56.0.12)(react@19.2.0)
       expo-secure-store:
         specifier: catalog:react-native
         version: 55.0.14(expo@56.0.12)

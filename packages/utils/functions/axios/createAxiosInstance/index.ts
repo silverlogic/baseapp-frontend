@@ -10,10 +10,14 @@ import { isRelativeUrl } from '../../api/isRelativeUrl'
 import { resolveApiUrl } from '../../api/resolveApiUrl'
 import { broadcastEvent } from '../../events'
 import { getExpoConstant } from '../../expo'
+import { isMobilePlatform } from '../../os'
 import { buildQueryString } from '../../string'
 import { decodeJWT } from '../../token/decodeJWT'
 import { isUserTokenValid } from '../../token/isUserTokenValid'
 import { refreshAccessToken } from '../../token/refreshAccessToken'
+
+const hasAcceptLanguage = (headers: object) =>
+  Object.keys(headers).some((name) => name.toLowerCase() === 'accept-language')
 
 export const createAxiosInstance = ({
   returnData = true,
@@ -97,9 +101,25 @@ export const createAxiosInstance = ({
       request.headers.Authorization = `${tokenType} ${accessAuthToken}`
     }
 
-    const language = Cookies.get(languageCookieName)
-    if (request.headers && language) {
-      request.headers['Accept-Language'] = language
+    if (isMobilePlatform()) {
+      // A native app keeps the saved language in the secure store (there are no cookies); without
+      // one it sends the device's, as a browser does on its own. A header the caller passed is kept.
+      const { getLanguage } = await import('../../language/getLanguage')
+      const language = await getLanguage(languageCookieName)
+      if (request.headers && language) {
+        request.headers['Accept-Language'] = language
+      } else if (request.headers && !hasAcceptLanguage(request.headers)) {
+        const { getDeviceAcceptLanguage } = await import('../../language/getDeviceAcceptLanguage')
+        const deviceLanguage = getDeviceAcceptLanguage()
+        if (deviceLanguage) {
+          request.headers['Accept-Language'] = deviceLanguage
+        }
+      }
+    } else {
+      const language = Cookies.get(languageCookieName)
+      if (request.headers && language) {
+        request.headers['Accept-Language'] = language
+      }
     }
 
     if (request.data) {
