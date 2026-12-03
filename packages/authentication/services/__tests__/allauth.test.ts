@@ -33,3 +33,21 @@ describe('AllAuthApi.logout', () => {
     })
   })
 })
+
+describe('AllAuthApi.changePassword', () => {
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('posts both passwords to the allauth password change endpoint', async () => {
+    await AllAuthApi.changePassword({
+      currentPassword: 'old', // NOSONAR
+      newPassword: 'new', // NOSONAR
+    })
+
+    expect(baseAppFetchMock).toHaveBeenCalledWith('/_allauth/app/v1/account/password/change', {
+      method: 'POST',
+      body: { currentPassword: 'old', newPassword: 'new' }, // NOSONAR
+    })
+  })
+})

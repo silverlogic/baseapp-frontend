@@ -64,6 +64,14 @@ export type AuthResult<TUser = User> =
   | AuthMfaRequiredResult
   | AuthRedirectRequiredResult
 
+export interface ChangePasswordResult {
+  /**
+   * True when the change invalidated the stored session. The caller must then drop the local
+   * session and send the user to log in again with the new password.
+   */
+  sessionEnded: boolean
+}
+
 export interface AuthStrategy {
   readonly id: AuthStrategyId
 
@@ -74,7 +82,7 @@ export interface AuthStrategy {
   logout(session?: Pick<SessionMaterial, 'accessToken' | 'sessionToken'>): Promise<void>
   recoverPassword(input: ForgotPasswordRequest): Promise<void>
   resetPassword(input: ResetPasswordRequest): Promise<void>
-  changePassword(input: ChangePasswordRequest): Promise<void>
+  changePassword(input: ChangePasswordRequest): Promise<ChangePasswordResult>
 }
 
 export interface SessionMaterial {
@@ -138,7 +146,7 @@ export interface AuthSessionRefreshedEvent {
 
 export interface AuthSessionClearedEvent {
   type: 'AUTH_SESSION_CLEARED'
-  reason: 'refresh_failed' | 'logout' | 'missing_refresh_token'
+  reason: 'refresh_failed' | 'logout' | 'missing_refresh_token' | 'password_changed'
 }
 
 export interface UseAuthOperationResult<TData = AuthResult> {

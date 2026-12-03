@@ -12,7 +12,7 @@ import type {
 } from '../../../types/auth'
 import { mapAllAuthErrorsToFields, parseAllAuthErrorPayload } from '../../access/allauth/utils'
 import { BaseAuthStrategy } from '../base/base-auth-strategy'
-import type { AuthError, AuthResult, SessionMaterial } from '../types'
+import type { AuthError, AuthResult, ChangePasswordResult, SessionMaterial } from '../types'
 import { ALLAUTH_STRATEGY_ID } from './constants'
 import { mapLoginResponse, mapSignUpResponse } from './utils'
 
@@ -77,25 +77,44 @@ export class AllauthStrategy extends BaseAuthStrategy {
     }
   }
 
-  async changePassword(input: ChangePasswordRequest): Promise<void> {
+  async changePassword(input: ChangePasswordRequest): Promise<ChangePasswordResult> {
     try {
-      // TODO(auth-strategy): Replace this AuthApi fallback when Allauth exposes
-      // a native change-password flow. This preserves current behavior until
-      // the backend supports the operation through the active Allauth strategy.
       if (input.token) {
+        // An expired password is changed by a logged-out user holding an emailed token. Allauth
+        // has no such flow, so this one stays on the BaseApp endpoint and touches no session.
         await AuthApi.changeExpiredPassword({
           currentPassword: input.currentPassword,
           newPassword: input.newPassword,
           token: input.token,
         })
-      } else {
-        await AuthApi.changePassword({
-          currentPassword: input.currentPassword,
-          newPassword: input.newPassword,
-        })
+        return { sessionEnded: false }
       }
+
+      const response = await AllAuthApi.changePassword({
+        currentPassword: input.currentPassword,
+        newPassword: input.newPassword,
+      })
+      await this.endRotatedSession(response?.meta?.sessionToken)
+      return { sessionEnded: true }
     } catch (error) {
-      this.throwAuthError(error)
+      return this.throwAuthError(error)
+    }
+  }
+
+  /**
+   * Allauth answers a password change by revoking the access and refresh tokens and rotating the
+   * session, and the rotated session token cannot be exchanged for new tokens. End that leftover
+   * session too, so nothing stays signed in and the user starts over with the new password.
+   */
+  // eslint-disable-next-line class-methods-use-this
+  private async endRotatedSession(sessionToken?: string): Promise<void> {
+    if (!sessionToken) return
+
+    try {
+      await AllAuthApi.logout({ sessionToken })
+    } catch {
+      // Allauth answers a successful logout with 401, and the password is already changed either
+      // way, so there is nothing to report from here.
     }
   }
 
