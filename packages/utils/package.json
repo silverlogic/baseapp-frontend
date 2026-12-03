@@ -20,6 +20,7 @@
     "axios": "catalog:",
     "events": "catalog:utils",
     "expo-constants": "catalog:react-native",
+    "expo-localization": "catalog:react-native",
     "expo-secure-store": "catalog:react-native",
     "humps": "catalog:utils",
     "js-cookie": "catalog:",

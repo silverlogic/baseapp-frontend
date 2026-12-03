@@ -9,11 +9,15 @@ import { MinimalProfile } from '../../../types/profile'
 import { resolveApiUrl } from '../../api/resolveApiUrl'
 import { broadcastEvent } from '../../events'
 import { getExpoConstant } from '../../expo'
+import { isMobilePlatform } from '../../os'
 import { buildQueryString, parseString } from '../../string'
 import { decodeJWT } from '../../token/decodeJWT'
 import { isUserTokenValid } from '../../token/isUserTokenValid'
 import { refreshAccessToken } from '../../token/refreshAccessToken'
 import { BaseAppFetch, RequestOptions } from './types'
+
+const hasAcceptLanguage = (headers: object = {}) =>
+  Object.keys(headers).some((name) => name.toLowerCase() === 'accept-language')
 
 /**
  *
@@ -167,6 +171,14 @@ export const baseAppFetch: BaseAppFetch = async (
   const language = await getLanguage(languageCookieName)
   if (language) {
     fetchOptions.headers!['Accept-Language'] = language
+  } else if (isMobilePlatform() && !hasAcceptLanguage(fetchOptions.headers)) {
+    // Without a saved language, a native app sends the device's, as a browser does on its own.
+    // A header the caller passed is kept.
+    const { getDeviceAcceptLanguage } = await import('../../language/getDeviceAcceptLanguage')
+    const deviceLanguage = getDeviceAcceptLanguage()
+    if (deviceLanguage) {
+      fetchOptions.headers!['Accept-Language'] = deviceLanguage
+    }
   }
 
   // set content-type header
