@@ -34,10 +34,15 @@ export function parseAllAuthErrorPayload(error: unknown): AllAuthResponse | null
   return null
 }
 
+// Allauth names the offending field in snake_case (`current_password`), as a value, so the fetch
+// layer's key camelization never reaches it. Forms name their fields in camelCase.
+const toFormFieldName = (param: string) =>
+  param.replace(/_+([a-z0-9])/g, (_match, character: string) => character.toUpperCase())
+
 export function mapAllAuthErrorsToFields(errors: AllAuthError[]): Record<string, string[]> {
   return errors.reduce(
     (accumulator, current) => {
-      const fieldKey = current.param || 'detail'
+      const fieldKey = current.param ? toFormFieldName(current.param) : 'detail'
       const message =
         current.code === 'email_password_mismatch'
           ? GENERIC_LOGIN_ERROR_MESSAGE

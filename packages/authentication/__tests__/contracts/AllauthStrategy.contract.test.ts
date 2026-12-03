@@ -424,44 +424,93 @@ describe('AllauthStrategy — contract', () => {
   })
 
   describe('changePassword', () => {
-    it('delegates to AuthApi.changePassword when no token is provided', async () => {
-      mockedAuthApi.changePassword.mockResolvedValue(undefined as any)
+    const passwords = {
+      currentPassword: 'old', // NOSONAR
+      newPassword: 'new', // NOSONAR
+    }
+    // What allauth answers a password change with: no access or refresh token, only a rotated
+    // session token.
+    const changeResponse = {
+      status: 200,
+      data: { user: { id: 1 } },
+      meta: { isAuthenticated: true, sessionToken: 'rotated-session-tok' },
+    }
 
-      await strategy.changePassword({
-        currentPassword: 'old', // NOSONAR
-        newPassword: 'new', // NOSONAR
-      })
+    it('changes the password through allauth, not the legacy endpoint', async () => {
+      mockedAllAuthApi.changePassword.mockResolvedValue(changeResponse)
 
-      expect(mockedAuthApi.changePassword).toHaveBeenCalledWith({
-        currentPassword: 'old', // NOSONAR
-        newPassword: 'new', // NOSONAR
-      })
+      await strategy.changePassword(passwords)
+
+      expect(mockedAllAuthApi.changePassword).toHaveBeenCalledWith(passwords)
+      expect(mockedAuthApi.changePassword).not.toHaveBeenCalled()
     })
 
-    it('delegates to AuthApi.changeExpiredPassword when token is provided', async () => {
+    it('reports the session as ended and ends the rotated session allauth leaves behind', async () => {
+      mockedAllAuthApi.changePassword.mockResolvedValue(changeResponse)
+
+      const result = await strategy.changePassword(passwords)
+
+      expect(result).toEqual({ sessionEnded: true })
+      expect(mockedAllAuthApi.logout).toHaveBeenCalledWith({ sessionToken: 'rotated-session-tok' })
+    })
+
+    it('still succeeds when ending the rotated session rejects, as allauth does on success', async () => {
+      mockedAllAuthApi.changePassword.mockResolvedValue(changeResponse)
+      mockedAllAuthApi.logout.mockRejectedValue(new Error('401'))
+
+      await expect(strategy.changePassword(passwords)).resolves.toEqual({ sessionEnded: true })
+    })
+
+    it('skips ending a session when allauth hands back no session token', async () => {
+      mockedAllAuthApi.changePassword.mockResolvedValue({ status: 200 })
+
+      await expect(strategy.changePassword(passwords)).resolves.toEqual({ sessionEnded: true })
+      expect(mockedAllAuthApi.logout).not.toHaveBeenCalled()
+    })
+
+    it('maps a wrong current password to the form field', async () => {
+      mockedAllAuthApi.changePassword.mockRejectedValue(
+        buildAllAuthErrorPayload([
+          {
+            code: 'enter_current_password',
+            param: 'current_password',
+            message: 'Please type your current password.',
+          },
+        ]),
+      )
+
+      try {
+        await strategy.changePassword(passwords)
+        assert.fail('Expected an error to be thrown')
+      } catch (error_) {
+        const authError = error_ as AuthError
+        expect(authError.code).toBe('enter_current_password')
+        expect(authError.fieldErrors).toEqual({
+          currentPassword: ['Please type your current password.'],
+        })
+      }
+      expect(mockedAllAuthApi.logout).not.toHaveBeenCalled()
+    })
+
+    it('delegates to AuthApi.changeExpiredPassword when token is provided, leaving the session alone', async () => {
       mockedAuthApi.changeExpiredPassword.mockResolvedValue(undefined as any)
 
-      await strategy.changePassword({
-        currentPassword: 'old', // NOSONAR
-        newPassword: 'new', // NOSONAR
-        token: 'expired-token',
-      })
+      const result = await strategy.changePassword({ ...passwords, token: 'expired-token' })
 
       expect(mockedAuthApi.changeExpiredPassword).toHaveBeenCalledWith({
-        currentPassword: 'old', // NOSONAR
-        newPassword: 'new', // NOSONAR
+        ...passwords,
         token: 'expired-token',
       })
+      expect(result).toEqual({ sessionEnded: false })
+      expect(mockedAllAuthApi.changePassword).not.toHaveBeenCalled()
+      expect(mockedAllAuthApi.logout).not.toHaveBeenCalled()
     })
 
     it('maps errors to canonical AuthError', async () => {
-      mockedAuthApi.changePassword.mockRejectedValue(new Error('server error'))
+      mockedAllAuthApi.changePassword.mockRejectedValue(new Error('server error'))
 
       try {
-        await strategy.changePassword({
-          currentPassword: 'old', // NOSONAR
-          newPassword: 'new', // NOSONAR
-        })
+        await strategy.changePassword(passwords)
         assert.fail('Expected an error to be thrown')
       } catch (error_) {
         const authError = error_ as AuthError
