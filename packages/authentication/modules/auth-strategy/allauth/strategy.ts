@@ -2,6 +2,7 @@ import type { ResolveApiUrlOptions } from '@baseapp-frontend/utils/functions/api
 
 import AllAuthApi from '../../../services/allauth'
 import AuthApi from '../../../services/auth'
+import { createBrowserSessionStorage } from '../../../session/storage'
 import type { AllAuthSignupResponse } from '../../../types/allauth'
 import type {
   ChangePasswordRequest,
@@ -90,21 +91,35 @@ export class AllauthStrategy extends BaseAuthStrategy {
         return { sessionEnded: false }
       }
 
-      const response = await AllAuthApi.changePassword({
+      const tokens = await AllAuthApi.changePassword({
         currentPassword: input.currentPassword,
         newPassword: input.newPassword,
       })
-      await this.endRotatedSession(response?.meta?.sessionToken)
-      return { sessionEnded: true }
+      if (!tokens.accessToken) {
+        // Without a fresh pair the tokens held here died with the rotated session.
+        await this.endRotatedSession(tokens.sessionToken)
+        return { sessionEnded: true }
+      }
+
+      // The backend rotated the session and sent a fresh pair for it: keep the user signed in on
+      // this device, through the same storage the refresh flow writes to.
+      const storage = createBrowserSessionStorage()
+      const current = storage.read()
+      await storage.write({
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken ?? current.refreshToken,
+        sessionToken: tokens.sessionToken ?? current.sessionToken,
+        user: current.user,
+      })
+      return { sessionEnded: false }
     } catch (error) {
       return this.throwAuthError(error)
     }
   }
 
   /**
-   * Allauth answers a password change by revoking the access and refresh tokens and rotating the
-   * session, and the rotated session token cannot be exchanged for new tokens. End that leftover
-   * session too, so nothing stays signed in and the user starts over with the new password.
+   * A rotated session the client holds no tokens for cannot be used again. End it, so nothing
+   * stays signed in and the user starts over with the new password.
    */
   // eslint-disable-next-line class-methods-use-this
   private async endRotatedSession(sessionToken?: string): Promise<void> {
@@ -139,6 +154,9 @@ export class AllauthStrategy extends BaseAuthStrategy {
         cause: error,
       }
     }
+
+    const drfError = this.toDrfAuthError(error)
+    if (drfError) return drfError
 
     return this.toUnknownError(error)
   }

@@ -53,6 +53,7 @@ const useChangePassword = ({
       }
     },
     onSuccess: (response, variables, context) => {
+      form.reset()
       options?.onSuccess?.(response, variables, context)
     },
   })

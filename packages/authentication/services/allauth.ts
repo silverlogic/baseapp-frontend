@@ -1,6 +1,7 @@
 import { baseAppFetch } from '@baseapp-frontend/utils/functions/fetch/baseAppFetch'
 
 import type {
+  AllAuthChangePasswordTokens,
   AllAuthLoginResponse,
   AllAuthResetPasswordRequest,
   AllAuthResponse,
@@ -68,17 +69,27 @@ export default class AllAuthApi {
   }
 
   /**
-   * Changes the password of the logged-in user. Allauth revokes the access and refresh tokens and
-   * answers with a rotated session token only (`meta.sessionToken`).
+   * Changes the password of the logged-in user. The backend rotates the session the tokens are
+   * bound to and answers with a fresh token pair in `meta`, returned here so the caller can
+   * persist it.
    */
-  static changePassword({
+  static async changePassword({
     currentPassword,
     newPassword,
-  }: Pick<ChangePasswordRequest, 'currentPassword' | 'newPassword'>): Promise<AllAuthResponse> {
-    return baseAppFetch(`/_allauth/app/v1/account/password/change`, {
-      method: 'POST',
-      body: { currentPassword, newPassword },
-    })
+  }: Pick<
+    ChangePasswordRequest,
+    'currentPassword' | 'newPassword'
+  >): Promise<AllAuthChangePasswordTokens> {
+    const response = await baseAppFetch<AllAuthResponse>(
+      `/_allauth/app/v1/account/password/change`,
+      { method: 'POST', body: { currentPassword, newPassword } },
+    )
+    const meta = response?.meta
+    return {
+      accessToken: meta?.accessToken,
+      refreshToken: meta?.refreshToken,
+      sessionToken: meta?.sessionToken,
+    }
   }
 
   static register<TResponse = void>(request: RegisterRequest): Promise<TResponse> {

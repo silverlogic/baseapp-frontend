@@ -428,13 +428,8 @@ describe('AllauthStrategy — contract', () => {
       currentPassword: 'old', // NOSONAR
       newPassword: 'new', // NOSONAR
     }
-    // What allauth answers a password change with: no access or refresh token, only a rotated
-    // session token.
-    const changeResponse = {
-      status: 200,
-      data: { user: { id: 1 } },
-      meta: { isAuthenticated: true, sessionToken: 'rotated-session-tok' },
-    }
+    // A backend that sends no fresh token pair back, only the rotated session token.
+    const changeResponse = { sessionToken: 'rotated-session-tok' }
 
     it('changes the password through allauth, not the legacy endpoint', async () => {
       mockedAllAuthApi.changePassword.mockResolvedValue(changeResponse)
@@ -445,7 +440,7 @@ describe('AllauthStrategy — contract', () => {
       expect(mockedAuthApi.changePassword).not.toHaveBeenCalled()
     })
 
-    it('reports the session as ended and ends the rotated session allauth leaves behind', async () => {
+    it('without a fresh token pair, reports the session as ended and ends the rotated session', async () => {
       mockedAllAuthApi.changePassword.mockResolvedValue(changeResponse)
 
       const result = await strategy.changePassword(passwords)
@@ -462,7 +457,7 @@ describe('AllauthStrategy — contract', () => {
     })
 
     it('skips ending a session when allauth hands back no session token', async () => {
-      mockedAllAuthApi.changePassword.mockResolvedValue({ status: 200 })
+      mockedAllAuthApi.changePassword.mockResolvedValue({})
 
       await expect(strategy.changePassword(passwords)).resolves.toEqual({ sessionEnded: true })
       expect(mockedAllAuthApi.logout).not.toHaveBeenCalled()
