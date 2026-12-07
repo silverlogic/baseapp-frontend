@@ -102,5 +102,15 @@ export interface AllAuthSocialProvidersData {
   providers: AllAuthSocialProvider[]
 }
 
-export interface AllAuthSocialProvidersResponse
-  extends AllAuthResponse<AllAuthSocialProvidersData> {}
+export interface AllAuthSocialProvidersResponse extends AllAuthResponse<AllAuthSocialProvidersData> {}
+
+export interface AllAuthChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
+}
+
+export interface AllAuthChangePasswordTokens {
+  accessToken?: string
+  refreshToken?: string
+  sessionToken?: string
+}

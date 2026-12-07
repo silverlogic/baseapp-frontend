@@ -18,6 +18,7 @@ const useChangePassword = ({
   validationSchema = DEFAULT_VALIDATION_SCHEMA,
   defaultValues = DEFAULT_INITIAL_VALUES,
   enableFormApiErrors = true,
+  mode = 'onChange',
   options = {},
 }: UseChangePassword) => {
   const strategy = useMemo(() => getActiveAuthModule().strategy, [])
@@ -25,7 +26,7 @@ const useChangePassword = ({
   const form = useForm<ChangePasswordForm>({
     defaultValues,
     resolver: zodResolver(validationSchema),
-    mode: 'onChange',
+    mode,
   })
 
   const mutation = useMutation({
@@ -43,6 +44,7 @@ const useChangePassword = ({
       }
     },
     onSuccess: (response, variables, context) => {
+      form.reset()
       options?.onSuccess?.(response, variables, context)
     },
   })

@@ -13,7 +13,7 @@ class DummyStrategy extends BaseAuthStrategy {
   logout = vi.fn()
   recoverPassword = vi.fn()
   resetPassword = vi.fn()
-  changePassword = vi.fn()
+  override changePassword = vi.fn()
   // eslint-disable-next-line class-methods-use-this
   protected toCanonicalAuthError(error: unknown): AuthError {
     return this.toUnknownError(error)

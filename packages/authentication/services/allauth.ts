@@ -1,7 +1,13 @@
 import { baseAppFetch } from '@baseapp-frontend/utils/functions/fetch/baseAppFetch'
 
 import { parseAllAuthErrorPayload } from '../modules/access/allauth/utils'
-import type { AllAuthLoginResponse, AllAuthResetPasswordRequest } from '../types/allauth'
+import type {
+  AllAuthChangePasswordRequest,
+  AllAuthChangePasswordTokens,
+  AllAuthLoginResponse,
+  AllAuthResetPasswordRequest,
+  AllAuthResponse,
+} from '../types/allauth'
 import type { ForgotPasswordRequest, LoginRequest, RegisterRequest } from '../types/auth'
 
 /**
@@ -90,6 +96,29 @@ export default class AllAuthApi {
       method: 'POST',
       body: { password, key },
     })
+  }
+
+  /**
+   * The backend cycles the session on success, so the old tokens stop working. The fresh pair
+   * comes back in `meta` and is returned so the caller can persist it.
+   */
+  static async changePassword({
+    currentPassword,
+    newPassword,
+  }: AllAuthChangePasswordRequest): Promise<AllAuthChangePasswordTokens> {
+    const response = await baseAppFetch<AllAuthResponse>(
+      `/_allauth/app/v1/account/password/change`,
+      {
+        method: 'POST',
+        body: { current_password: currentPassword, new_password: newPassword },
+      },
+    )
+    const meta = response?.meta
+    return {
+      accessToken: meta?.accessToken,
+      refreshToken: meta?.refreshToken,
+      sessionToken: meta?.sessionToken,
+    }
   }
 
   static register<TResponse = void>(request: RegisterRequest): Promise<TResponse> {
