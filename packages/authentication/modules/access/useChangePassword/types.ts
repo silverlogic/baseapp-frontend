@@ -1,4 +1,5 @@
 import type { UseMutationOptions } from '@tanstack/react-query'
+import type { UseFormProps } from 'react-hook-form'
 import { z } from 'zod'
 
 export type ChangePasswordForm = {
@@ -13,4 +14,5 @@ export interface UseChangePassword {
   defaultValues?: ChangePasswordForm
   options?: UseMutationOptions<void, unknown, ChangePasswordForm, any>
   enableFormApiErrors?: boolean
+  mode?: UseFormProps<ChangePasswordForm>['mode']
 }

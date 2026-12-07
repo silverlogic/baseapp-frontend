@@ -424,18 +424,19 @@ describe('AllauthStrategy — contract', () => {
   })
 
   describe('changePassword', () => {
-    it('delegates to AuthApi.changePassword when no token is provided', async () => {
-      mockedAuthApi.changePassword.mockResolvedValue(undefined as any)
+    it('delegates to AllAuthApi.changePassword when no token is provided', async () => {
+      mockedAllAuthApi.changePassword.mockResolvedValue({})
 
       await strategy.changePassword({
         currentPassword: 'old', // NOSONAR
         newPassword: 'new', // NOSONAR
       })
 
-      expect(mockedAuthApi.changePassword).toHaveBeenCalledWith({
+      expect(mockedAllAuthApi.changePassword).toHaveBeenCalledWith({
         currentPassword: 'old', // NOSONAR
         newPassword: 'new', // NOSONAR
       })
+      expect(mockedAuthApi.changePassword).not.toHaveBeenCalled()
     })
 
     it('delegates to AuthApi.changeExpiredPassword when token is provided', async () => {
@@ -455,7 +456,7 @@ describe('AllauthStrategy — contract', () => {
     })
 
     it('maps errors to canonical AuthError', async () => {
-      mockedAuthApi.changePassword.mockRejectedValue(new Error('server error'))
+      mockedAllAuthApi.changePassword.mockRejectedValue(new Error('server error'))
 
       try {
         await strategy.changePassword({

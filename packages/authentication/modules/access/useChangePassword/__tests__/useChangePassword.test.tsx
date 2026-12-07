@@ -1,4 +1,4 @@
-import { ComponentWithProviders, renderHook } from '@baseapp-frontend/test'
+import { ComponentWithProviders, act, renderHook } from '@baseapp-frontend/test'
 
 import { z } from 'zod'
 
@@ -154,6 +154,97 @@ describe('useChangePassword', () => {
     await result.current.form.handleSubmit()
 
     expect(hasOnSuccessRan).toBe(true)
+  })
+})
+
+describe('useChangePassword form behaviour', () => {
+  const currentPassword = 'OldPassword123!'
+  const password = 'abcABC@123456'
+  const values = { currentPassword, newPassword: password, confirmNewPassword: password }
+
+  afterEach(() => {
+    mockChangePassword.mockReset()
+  })
+
+  test('keeps values on error and sets the field error from fieldErrors', async () => {
+    mockChangePassword.mockRejectedValueOnce({
+      code: 'validation_error',
+      message: 'Please type your current password.',
+      fieldErrors: { currentPassword: ['Please type your current password.'] },
+    })
+
+    const { result } = renderHook(() => useChangePassword({ defaultValues: values }), {
+      wrapper: withAuthenticationTestProviders(ComponentWithProviders),
+    })
+
+    await act(async () => {
+      await result.current.form.handleSubmit()
+    })
+
+    expect(result.current.form.getValues()).toEqual(values)
+    expect(result.current.form.getFieldState('currentPassword').error?.message).toBe(
+      'Please type your current password.',
+    )
+  })
+
+  test('sets newPassword field error from fieldErrors', async () => {
+    mockChangePassword.mockRejectedValueOnce({
+      code: 'validation_error',
+      message: 'Too common',
+      fieldErrors: { newPassword: ['Too common'] },
+    })
+
+    const { result } = renderHook(() => useChangePassword({ defaultValues: values }), {
+      wrapper: withAuthenticationTestProviders(ComponentWithProviders),
+    })
+
+    await act(async () => {
+      await result.current.form.handleSubmit()
+    })
+
+    expect(result.current.form.getValues()).toEqual(values)
+    expect(result.current.form.getFieldState('newPassword').error?.message).toBe('Too common')
+  })
+
+  test('new password must differ from current', async () => {
+    const same = { currentPassword: password, newPassword: password, confirmNewPassword: password }
+    const { result } = renderHook(() => useChangePassword({ defaultValues: same }), {
+      wrapper: withAuthenticationTestProviders(ComponentWithProviders),
+    })
+
+    await act(async () => {
+      await result.current.form.handleSubmit()
+    })
+
+    expect(mockChangePassword).not.toHaveBeenCalled()
+    expect(result.current.form.getFieldState('newPassword').error?.message).toBe(
+      'New password must be different than old password',
+    )
+  })
+
+  test('resets on success', async () => {
+    mockChangePassword.mockResolvedValueOnce(undefined)
+    const onSuccess = vi.fn()
+
+    const { result } = renderHook(() => useChangePassword({ options: { onSuccess } }), {
+      wrapper: withAuthenticationTestProviders(ComponentWithProviders),
+    })
+
+    await act(async () => {
+      result.current.form.setValue('currentPassword', values.currentPassword)
+      result.current.form.setValue('newPassword', values.newPassword)
+      result.current.form.setValue('confirmNewPassword', values.confirmNewPassword)
+    })
+    await act(async () => {
+      await result.current.form.handleSubmit()
+    })
+
+    expect(onSuccess).toHaveBeenCalled()
+    expect(result.current.form.getValues()).toEqual({
+      currentPassword: '',
+      newPassword: '',
+      confirmNewPassword: '',
+    })
   })
 })
 

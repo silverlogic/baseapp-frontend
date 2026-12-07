@@ -3,6 +3,7 @@ import type { ResolveApiUrlOptions } from '@baseapp-frontend/utils/functions/api
 import AllAuthApi from '../../../services/allauth'
 import AllAuthMfaApi from '../../../services/allauthMfa'
 import AuthApi from '../../../services/auth'
+import { createBrowserSessionStorage } from '../../../session/storage'
 import type { AllAuthSignupResponse } from '../../../types/allauth'
 import type {
   ChangePasswordRequest,
@@ -106,21 +107,29 @@ export class AllauthStrategy extends BaseAuthStrategy {
     }
   }
 
-  async changePassword(input: ChangePasswordRequest): Promise<void> {
+  override async changePassword(input: ChangePasswordRequest): Promise<void> {
+    // Expired-password flow: keep the legacy endpoint.
+    if (input.token) {
+      await super.changePassword(input)
+      return
+    }
+
     try {
-      // TODO(auth-strategy): Replace this AuthApi fallback when Allauth exposes
-      // a native change-password flow. This preserves current behavior until
-      // the backend supports the operation through the active Allauth strategy.
-      if (input.token) {
-        await AuthApi.changeExpiredPassword({
-          currentPassword: input.currentPassword,
-          newPassword: input.newPassword,
-          token: input.token,
-        })
-      } else {
-        await AuthApi.changePassword({
-          currentPassword: input.currentPassword,
-          newPassword: input.newPassword,
+      const tokens = await AllAuthApi.changePassword({
+        currentPassword: input.currentPassword,
+        newPassword: input.newPassword,
+      })
+      // The backend cycles the session: persist the fresh tokens through the same session
+      // storage the refresh flow writes to, keeping the stored user. Nothing is written when
+      // the response carries no tokens.
+      if (tokens.accessToken || tokens.refreshToken || tokens.sessionToken) {
+        const storage = createBrowserSessionStorage()
+        const current = storage.read()
+        await storage.write({
+          accessToken: tokens.accessToken ?? current.accessToken,
+          refreshToken: tokens.refreshToken ?? current.refreshToken,
+          sessionToken: tokens.sessionToken ?? current.sessionToken,
+          user: current.user,
         })
       }
     } catch (error) {
@@ -149,6 +158,9 @@ export class AllauthStrategy extends BaseAuthStrategy {
         cause: error,
       }
     }
+
+    const drfError = this.toDrfAuthError(error)
+    if (drfError) return drfError
 
     return this.toUnknownError(error)
   }
