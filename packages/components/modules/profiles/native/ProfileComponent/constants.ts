@@ -58,7 +58,8 @@ export const BLOCK_DRAWER_MESSAGES = defineMessages({
   },
   description: {
     id: 'profiles.blockDrawer.description',
-    defaultMessage: 'This will also block any other accounts they may have or create in the future.',
+    defaultMessage:
+      'This blocks this profile only. Other profiles they have or create won’t be blocked.',
   },
   cannotContact: {
     id: 'profiles.blockDrawer.cannotContact',

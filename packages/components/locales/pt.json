@@ -363,7 +363,7 @@
   "profiles.blockDrawer.blockAndReport": "Bloquear e denunciar",
   "profiles.blockDrawer.canUnblock": "Você pode desbloqueá-los a qualquer momento.",
   "profiles.blockDrawer.cannotContact": "Eles não poderão enviar mensagens nem encontrar seu perfil e conteúdo.",
-  "profiles.blockDrawer.description": "Isso também bloqueará qualquer outra conta que eles tenham ou criem no futuro.",
+  "profiles.blockDrawer.description": "Isso bloqueia apenas este perfil. Outros perfis que eles tenham ou criem não serão bloqueados.",
   "profiles.blockDrawer.header": "Bloquear",
   "profiles.blockDrawer.notNotified": "Eles não serão notificados de que você os bloqueou.",
   "profiles.createProfile.description": "Crie uma organização e convide vários membros para gerenciar e colaborar.",
