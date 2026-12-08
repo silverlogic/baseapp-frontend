@@ -1,7 +1,7 @@
 {
   "name": "@baseapp-frontend/components",
   "description": "BaseApp components modules such as comments, notifications, messages, and more.",
-  "version": "7.0.0",
+  "version": "7.0.2",
   "sideEffects": false,
   "scripts": {
     "build": "rm -rf dist && pnpm relay && tsc --build tsconfig.build.json",
@@ -58,6 +58,11 @@
       "import": "./dist/profiles/*/index.mjs",
       "require": "./dist/profiles/*/index.js"
     },
+    "./reports/*": {
+      "types": "./dist/reports/*/index.d.ts",
+      "import": "./dist/reports/*/index.mjs",
+      "require": "./dist/reports/*/index.js"
+    },
     "./payments/*": {
       "types": "./dist/payments/*/index.d.ts",
       "import": "./dist/payments/*/index.mjs",
@@ -96,6 +101,9 @@
     "./profiles/common": "./modules/profiles/common/index.ts",
     "./profiles/web": "./modules/profiles/web/index.ts",
     "./profiles/native": "./modules/profiles/native/index.ts",
+    "./reports/common": "./modules/reports/common/index.ts",
+    "./reports/web": "./modules/reports/web/index.ts",
+    "./reports/native": "./modules/reports/native/index.ts",
     "./payments/common": "./modules/payments/common/index.ts",
     "./payments/web": "./modules/payments/web/index.ts",
     "./tests/common": "./modules/tests/common/index.ts",

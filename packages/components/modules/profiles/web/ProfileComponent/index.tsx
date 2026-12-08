@@ -17,10 +17,10 @@ import { useRouter } from 'next/navigation'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { useFragment } from 'react-relay'
 
+import { ReportButtonWithDialog } from '../../../reports/web'
 import { ProfileComponentFragment, formatFollowCount } from '../../common'
 import BlockButtonWithDialog from './BlockButtonWithDialog'
 import FollowToggleButton from './FollowToggleButton'
-import ReportButtonWithDialog from './ReportButtonWithDialog'
 import {
   ActionButtonsContainer,
   ActionsContainer,
@@ -119,7 +119,12 @@ const ProfileComponent: FC<ProfileComponentProps> = ({
       />
     ),
     profile && currentProfileId !== profile?.id && (
-      <ReportButtonWithDialog key="report" handleClose={handleClose} targetId={profile?.id} />
+      <ReportButtonWithDialog
+        key="report"
+        handleClose={handleClose}
+        targetId={profile?.id}
+        label={<FormattedMessage id="profiles.report.menuItem" defaultMessage="Report profile" />}
+      />
     ),
   ].filter(Boolean)
 
