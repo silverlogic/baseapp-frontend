@@ -1,3 +1,5 @@
 export { default as FeedbackScreen } from './FeedbackScreen'
 export { default as LoadingScreen } from './LoadingScreen'
 export type * from './LoadingScreen/types'
+export { default as Divider } from './Divider'
+export type * from './Divider/types'
