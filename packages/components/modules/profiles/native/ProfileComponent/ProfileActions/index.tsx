@@ -13,12 +13,12 @@ import { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { useRouter } from 'expo-router'
 import { FormattedMessage, useIntl } from 'react-intl'
 
+import { ReportDrawer } from '../../../../reports/native'
 import BlockDrawer from '../BlockDrawer'
 import FollowToggleButton from '../FollowToggleButton'
 import MessageButton from '../MessageButton'
 import MoreButton from '../MoreButton'
 import ProfileMoreDrawer from '../ProfileMoreDrawer'
-import ReportDrawer from '../ReportDrawer'
 import UnblockDialog from '../UnblockDialog'
 import { PROFILE_ACTION_MESSAGES, PROFILE_TEST_IDS } from '../constants'
 import { shareProfile } from '../utils'
@@ -28,7 +28,7 @@ import { ProfileActionsProps } from './types'
 /**
  * The action row under the bio. Own profile: Edit profile + Share profile.
  * Another user: Follow / Following + Message + More, or Unblock + More when blocked.
- * Owns the More, Block and Report sheets and the Unblock dialog.
+ * Owns the More and Block sheets, the Unblock dialog, and the shared report drawer.
  */
 const ProfileActions: FC<ProfileActionsProps> = ({
   profileId,
@@ -44,8 +44,8 @@ const ProfileActions: FC<ProfileActionsProps> = ({
   const { sendToast } = useNotification()
   const moreDrawerRef = useRef<BottomSheetModal | undefined>(undefined)
   const blockDrawerRef = useRef<BottomSheetModal | undefined>(undefined)
-  const reportDrawerRef = useRef<BottomSheetModal | undefined>(undefined)
   const [isUnblockDialogOpen, setIsUnblockDialogOpen] = useState(false)
+  const [isReporting, setIsReporting] = useState(false)
 
   const handleShare = () => {
     moreDrawerRef.current?.dismiss()
@@ -66,7 +66,7 @@ const ProfileActions: FC<ProfileActionsProps> = ({
 
   const handleOpenReport = () => {
     moreDrawerRef.current?.dismiss()
-    reportDrawerRef.current?.present()
+    setIsReporting(true)
   }
 
   if (isOwnProfile) {
@@ -140,7 +140,7 @@ const ProfileActions: FC<ProfileActionsProps> = ({
         targetName={name}
         targetImage={image}
         onBlocked={({ report }) => {
-          if (report) reportDrawerRef.current?.present()
+          if (report) setIsReporting(true)
         }}
       />
       <UnblockDialog
@@ -149,7 +149,12 @@ const ProfileActions: FC<ProfileActionsProps> = ({
         targetId={profileId}
         targetName={name}
       />
-      <ReportDrawer bottomDrawerRef={reportDrawerRef} targetId={profileId} />
+      {/* Shared with comments; kept mounted, its content mounts only while reporting. */}
+      <ReportDrawer
+        targetId={profileId}
+        visible={isReporting}
+        onClose={() => setIsReporting(false)}
+      />
     </>
   )
 }

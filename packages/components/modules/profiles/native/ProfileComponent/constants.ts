@@ -118,9 +118,4 @@ export const PROFILE_TEST_IDS = {
   blockConfirm: 'profile-block-confirm',
   blockAndReport: 'profile-block-and-report',
   unblockConfirm: 'profile-unblock-confirm',
-  reportDrawer: 'profile-report-drawer',
-  reportReasonPrefix: 'profile-report-reason-',
-  reportText: 'profile-report-text',
-  reportSubmit: 'profile-report-submit',
-  reportClose: 'profile-report-close',
 } as const
