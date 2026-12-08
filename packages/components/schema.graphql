@@ -396,7 +396,7 @@ type ChatRoomUpdatePayload {
   clientMutationId: String
 }
 
-type Comment implements Node & CommentsInterface & PermissionsInterface & ReactionsInterface & MentionsInterface & NodeActivityLogInterface & FilesInterface {
+type Comment implements Node & CommentsInterface & PermissionsInterface & ReactionsInterface & MentionsInterface & NodeActivityLogInterface & FilesInterface & ReportsInterface {
   created: DateTime!
   modified: DateTime!
   profile: Profile
@@ -441,6 +441,9 @@ type Comment implements Node & CommentsInterface & PermissionsInterface & Reacti
   filesCount: GenericScalar
   isFilesEnabled: Boolean
   files(offset: Int, before: String, after: String, first: Int, last: Int, noParent: Boolean): FileConnection
+  reportsCount: GenericScalar
+  reports(offset: Int, before: String, after: String, first: Int, last: Int, id: ID): ReportConnection
+  myReport: Report
   target: CommentsInterface
   pk: Int
 }

@@ -10,5 +10,16 @@ export type BottomDrawerProps = {
   enableDynamicSizing?: BottomSheetModalProps['enableDynamicSizing']
   keyboardBehavior?: BottomSheetModalProps['keyboardBehavior']
   keyboardBlurBehavior?: BottomSheetModalProps['keyboardBlurBehavior']
+  /**
+   * What presenting this drawer does to a drawer that is already open. The library default
+   * (`switch`) minimizes it and brings it back when this one closes; use `replace` when this
+   * drawer takes over from the open one for good.
+   */
+  stackBehavior?: BottomSheetModalProps['stackBehavior']
+  /**
+   * Called once the drawer has closed and unmounted, however it was closed. Unlike
+   * `handleSheetChanges`, it also fires when the drawer is dismissed before it finished opening.
+   */
+  onDismiss?: BottomSheetModalProps['onDismiss']
   children?: React.ReactNode
 }

@@ -5,7 +5,7 @@ import { useResponsive } from '@baseapp-frontend/design-system/hooks/web'
 import { Button, Divider, TextField, Typography } from '@mui/material'
 import { FormattedMessage, useIntl } from 'react-intl'
 
-import { STEPS } from '../constants'
+import { REPORT_MESSAGES, REPORT_STEPS } from '../../../common'
 import { TextStepProps } from '../types'
 
 const TextStep: FC<TextStepProps> = ({ reportText, setReportText, setCurrentStep }) => {
@@ -15,16 +15,10 @@ const TextStep: FC<TextStepProps> = ({ reportText, setReportText, setCurrentStep
   return (
     <>
       <Typography variant="h5" textAlign={smDown ? 'center' : 'left'}>
-        <FormattedMessage
-          id="profiles.report.text.title"
-          defaultMessage="How would you describe the problem?"
-        />
+        <FormattedMessage {...REPORT_MESSAGES.textTitle} />
       </Typography>
       <Typography variant="body2" textAlign={smDown ? 'center' : 'left'}>
-        <FormattedMessage
-          id="profiles.report.text.description"
-          defaultMessage="Use the text field below to explain what the problem you are reporting is."
-        />
+        <FormattedMessage {...REPORT_MESSAGES.textDescription} />
       </Typography>
       <Divider sx={{ marginX: '-32px' }} />
       <TextField
@@ -33,12 +27,9 @@ const TextStep: FC<TextStepProps> = ({ reportText, setReportText, setCurrentStep
         rows={4}
         value={reportText}
         onChange={(e) => setReportText(e.target.value)}
-        placeholder={intl.formatMessage({
-          id: 'profiles.report.text.placeholder',
-          defaultMessage: 'I find the post to be offensive...',
-        })}
+        placeholder={intl.formatMessage(REPORT_MESSAGES.textPlaceholder)}
       />
-      <Button onClick={() => setCurrentStep(STEPS.summary)} disabled={!reportText}>
+      <Button onClick={() => setCurrentStep(REPORT_STEPS.summary)} disabled={!reportText}>
         <FormattedMessage id="common.confirm" defaultMessage="Confirm" />
       </Button>
     </>
