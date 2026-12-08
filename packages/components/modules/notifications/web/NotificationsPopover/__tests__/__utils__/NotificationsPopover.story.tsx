@@ -1,6 +1,8 @@
-import { useMemo } from 'react'
+import { FC, PropsWithChildren, useMemo } from 'react'
 
 import { createTestEnvironment } from '@baseapp-frontend/graphql'
+
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 
 import CustomNotificationItemForTesting from '../CustomNotificationItemForTesting'
 import CustomNotificationListForTesting from '../CustomNotificationListForTesting'
@@ -43,6 +45,22 @@ declare global {
   }
 }
 
+const noop = () => {}
+
+const routerMock = {
+  push: noop,
+  back: noop,
+  forward: noop,
+  refresh: noop,
+  replace: noop,
+  prefetch: noop,
+}
+
+/** The default `NotificationItem` navigates on click through `next/navigation`'s `useRouter`. */
+const WithRouter: FC<PropsWithChildren> = ({ children }) => (
+  <AppRouterContext.Provider value={routerMock as any}>{children}</AppRouterContext.Provider>
+)
+
 const useSeededEnvironment = (data: unknown) =>
   useMemo(() => {
     const testEnvironment = createTestEnvironment()
@@ -71,14 +89,22 @@ const useSeededEnvironment = (data: unknown) =>
 export const EmptyState = () => {
   const environment = useSeededEnvironment(unreadNotificationsEmptyMockData)
 
-  return <NotificationsPopoverForTesting environment={environment} />
+  return (
+    <WithRouter>
+      <NotificationsPopoverForTesting environment={environment} />
+    </WithRouter>
+  )
 }
 
 /** Two unread notifications, twelve in the list. */
 export const WithNotifications = () => {
   const environment = useSeededEnvironment(unreadNotificationsMockData)
 
-  return <NotificationsPopoverForTesting environment={environment} />
+  return (
+    <WithRouter>
+      <NotificationsPopoverForTesting environment={environment} />
+    </WithRouter>
+  )
 }
 
 /** The list component is replaced wholesale. */
@@ -86,10 +112,12 @@ export const CustomList = () => {
   const environment = useSeededEnvironment(unreadNotificationsMockData)
 
   return (
-    <NotificationsPopoverForTesting
-      environment={environment}
-      NotificationsList={CustomNotificationListForTesting}
-    />
+    <WithRouter>
+      <NotificationsPopoverForTesting
+        environment={environment}
+        NotificationsList={CustomNotificationListForTesting}
+      />
+    </WithRouter>
   )
 }
 
@@ -98,10 +126,12 @@ export const CustomItem = () => {
   const environment = useSeededEnvironment(unreadNotificationsMockData)
 
   return (
-    <NotificationsPopoverForTesting
-      environment={environment}
-      NotificationsListProps={{ NotificationItem: CustomNotificationItemForTesting }}
-    />
+    <WithRouter>
+      <NotificationsPopoverForTesting
+        environment={environment}
+        NotificationsListProps={{ NotificationItem: CustomNotificationItemForTesting }}
+      />
+    </WithRouter>
   )
 }
 
@@ -110,10 +140,12 @@ export const CustomListAndItem = () => {
   const environment = useSeededEnvironment(unreadNotificationsMockData)
 
   return (
-    <NotificationsPopoverForTesting
-      environment={environment}
-      NotificationsList={CustomNotificationListForTesting}
-      NotificationsListProps={{ NotificationItem: CustomNotificationItemForTesting }}
-    />
+    <WithRouter>
+      <NotificationsPopoverForTesting
+        environment={environment}
+        NotificationsList={CustomNotificationListForTesting}
+        NotificationsListProps={{ NotificationItem: CustomNotificationItemForTesting }}
+      />
+    </WithRouter>
   )
 }
