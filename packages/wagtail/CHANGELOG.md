@@ -1,5 +1,13 @@
 # @baseapp-frontend/wagtail
 
+## 7.0.0
+
+### Patch Changes
+
+- Updated dependencies [65b9edc]
+- Updated dependencies
+  - @baseapp-frontend/design-system@5.1.0
+
 ## 6.0.2
 
 ### Patch Changes
