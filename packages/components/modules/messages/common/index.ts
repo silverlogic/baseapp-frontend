@@ -42,3 +42,6 @@ export * from './constants'
 export * from './toggleGroupSelection'
 export type * from './types'
 export * from './utils'
+
+export { default as useStartChatWithProfile } from './hooks/useStartChatWithProfile'
+export type * from './hooks/useStartChatWithProfile/types'
