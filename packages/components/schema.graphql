@@ -107,7 +107,7 @@ type BlockTogglePayload {
   clientMutationId: String
 }
 
-type ChatRoom implements Node {
+type ChatRoom implements Node & PermissionsInterface & ReportsInterface {
   """The ID of the object"""
   id: ID!
   title: String
@@ -126,6 +126,14 @@ type ChatRoom implements Node {
 
   """Whether the given profile is a participant of this room."""
   isParticipant(profileId: ID!): Boolean
+
+  """
+  Determine if the logged in user has a specific permission for this object.
+  """
+  hasPerm(perm: String!): Boolean
+  reportsCount: GenericScalar
+  reports(offset: Int, before: String, after: String, first: Int, last: Int, id: ID): ReportConnection
+  myReport: Report
 }
 
 input ChatRoomArchiveInput {
@@ -560,7 +568,7 @@ type CommentUpdatePayload {
   clientMutationId: String
 }
 
-type ContentPost implements Node & MentionsInterface & ReactionsInterface & CommentsInterface {
+type ContentPost implements Node & PermissionsInterface & MentionsInterface & ReactionsInterface & CommentsInterface & ReportsInterface {
   created: DateTime!
   modified: DateTime!
   profile: Profile
@@ -570,6 +578,10 @@ type ContentPost implements Node & MentionsInterface & ReactionsInterface & Comm
 
   """The ID of the object"""
   id: ID!
+  """
+  Determine if the logged in user has a specific permission for this object.
+  """
+  hasPerm(perm: String!): Boolean
   mentions(first: Int, last: Int, offset: Int, after: String, before: String): MentionConnection
   mentionsCount: Int
   isMentioningProfile(profileId: ID!): Boolean
@@ -590,6 +602,9 @@ type ContentPost implements Node & MentionsInterface & ReactionsInterface & Comm
     orderBy: String
   ): CommentConnection
   isCommentsEnabled: Boolean!
+  reportsCount: GenericScalar
+  reports(offset: Int, before: String, after: String, first: Int, last: Int, id: ID): ReportConnection
+  myReport: Report
   pk: Int
 }
 

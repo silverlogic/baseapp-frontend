@@ -12,8 +12,15 @@ import { useResponsive } from '@baseapp-frontend/design-system/hooks/web'
 
 import { Box, Typography } from '@mui/material'
 import { useIntl } from 'react-intl'
+import { useFragment } from 'react-relay'
 
-import { useArchiveChatRoomMutation, useChatRoom, useSingleChatDetails } from '../../../common'
+import { ChatRoomReportFragment$key } from '../../../../../__generated__/ChatRoomReportFragment.graphql'
+import {
+  ChatRoomReportFragment,
+  useArchiveChatRoomMutation,
+  useChatRoom,
+  useSingleChatDetails,
+} from '../../../common'
 import LeaveGroupDialog from '../../__shared__/LeaveGroupDialog'
 import { SHARED_MESSAGES } from '../../__shared__/constants'
 import { getParticipantCountLabel } from '../../__shared__/utils'
@@ -25,6 +32,7 @@ const ChatRoomHeader: FC<ChatRoomHeaderProps> = ({
   isArchived,
   participantsCount,
   roomTitleRef,
+  roomReportRef,
   onDisplayGroupDetailsClicked,
   onDisplayProfileSummaryClicked,
   roomId,
@@ -37,6 +45,7 @@ const ChatRoomHeader: FC<ChatRoomHeaderProps> = ({
   const { resetChatRoom } = useChatRoom()
 
   const { isGroup, isSoleAdmin, title, image, isDeletedUser } = useSingleChatDetails(roomTitleRef)
+  const report = useFragment<ChatRoomReportFragment$key>(ChatRoomReportFragment, roomReportRef)
   const members = getParticipantCountLabel(intl, participantsCount)
   const popover = usePopover()
   const [commit, isMutationInFlight] = useArchiveChatRoomMutation()
@@ -150,6 +159,10 @@ const ChatRoomHeader: FC<ChatRoomHeaderProps> = ({
                   popover.onClose()
                   onDisplayProfileSummaryClicked()
                 }}
+                roomId={report?.id}
+                canReport={!!report?.canReport}
+                isReported={!!report?.myReport}
+                onReportClosed={popover.onClose}
               />
             </Popover>
           </Box>

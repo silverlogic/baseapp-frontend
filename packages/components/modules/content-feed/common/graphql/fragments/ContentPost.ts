@@ -19,5 +19,6 @@ export const ContentPostFragmentQuery = graphql`
     }
     isReactionsEnabled
     ...ReactionButton_target
+    ...PostHeaderFragment
   }
 `
