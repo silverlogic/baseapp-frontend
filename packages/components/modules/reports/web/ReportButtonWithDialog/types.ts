@@ -7,4 +7,6 @@ export interface ReportButtonWithDialogProps {
   handleClose: () => void
   /** Menu item text. Defaults to "Report". */
   label?: ReactNode
+  /** The user already reported the target (`myReport` is set): shows a disabled "Reported" item. */
+  isReported?: boolean
 }

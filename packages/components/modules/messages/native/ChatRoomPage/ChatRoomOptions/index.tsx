@@ -19,6 +19,8 @@ const ChatRoomOptions: FC<ChatRoomOptionsProps> = ({
   handleDeleteChat,
   isArchiveMutationInFlight,
   isGroup = false,
+  handleReport,
+  isReported = false,
 }) => {
   const openMenu = () => setVisible(true)
   const closeMenu = () => setVisible(false)
@@ -94,6 +96,23 @@ const ChatRoomOptions: FC<ChatRoomOptionsProps> = ({
               id: 'messages.chatRoomOptions.goToProfile',
               defaultMessage: 'Go to Profile',
             })}
+          />
+        )}
+        {handleReport && (
+          <Menu.Item
+            onPress={() => {
+              closeMenu()
+              handleReport()
+            }}
+            disabled={isReported}
+            title={
+              isReported
+                ? intl.formatMessage({ id: 'reports.reported', defaultMessage: 'Reported' })
+                : intl.formatMessage({
+                    id: 'messages.chatRoom.options.report',
+                    defaultMessage: 'Report chat',
+                  })
+            }
           />
         )}
         <Menu.Item

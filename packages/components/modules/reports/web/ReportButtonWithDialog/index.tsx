@@ -16,12 +16,24 @@ const ReportButtonWithDialog: FC<ReportButtonWithDialogProps> = ({
   targetId,
   handleClose,
   label,
+  isReported = false,
 }) => {
   const [isReportDialogOpen, setIsReportDialogOpen] = useState(false)
 
   const onClose = () => {
     setIsReportDialogOpen(false)
     handleClose()
+  }
+
+  if (isReported && !isReportDialogOpen) {
+    return (
+      <MenuItem disabled>
+        <Typography variant="body2" noWrap>
+          <FlagIcon sx={{ marginRight: '5px' }} />
+          <FormattedMessage {...REPORT_MESSAGES.reported} />
+        </Typography>
+      </MenuItem>
+    )
   }
 
   return (
