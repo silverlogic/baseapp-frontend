@@ -12,9 +12,8 @@ export type ApiClass = {
 export type LoginParams<T extends ApiClass> = Parameters<T['login']>[0]
 export type LoginReturn<T extends ApiClass> = Awaited<ReturnType<T['login']>>
 
-export interface UseLoginOptions<
-  TApiClass extends ApiClass = typeof AuthApi,
-> extends CustomJWTKeyNames {
+export interface UseLoginOptions<TApiClass extends ApiClass = typeof AuthApi>
+  extends CustomJWTKeyNames {
   loginFormOptions?: UseFormProps<LoginParams<TApiClass>>
   mfaFormOptions?: UseFormProps<Pick<MfaRequest, 'code'>>
   loginOptions?: UseMutationOptions<LoginReturn<TApiClass>, unknown, LoginParams<TApiClass>, any>
