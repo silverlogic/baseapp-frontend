@@ -16,6 +16,10 @@ export const REPORT_MESSAGES = defineMessages({
     id: 'reports.title',
     defaultMessage: 'Report',
   },
+  reported: {
+    id: 'reports.reported',
+    defaultMessage: 'Reported',
+  },
   anonymousNotice: {
     id: 'reports.anonymousNotice',
     defaultMessage:

@@ -22,6 +22,7 @@ export * from './graphql/queries/GroupDetailsQuery'
 
 export * from './graphql/fragments/AddContactToGroupItem'
 export * from './graphql/fragments/AddContactToGroupsList'
+export * from './graphql/fragments/ChatRoomReport'
 export * from './graphql/fragments/LastMessage'
 export * from './graphql/fragments/MembersList'
 export * from './graphql/fragments/MessageItem'
