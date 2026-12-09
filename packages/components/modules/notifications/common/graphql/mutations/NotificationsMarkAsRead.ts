@@ -4,7 +4,7 @@ import { Disposable, UseMutationConfig, graphql, useMutation } from 'react-relay
 
 import { NotificationsMarkAsReadMutation } from '../../../../../__generated__/NotificationsMarkAsReadMutation.graphql'
 
-export const NotificationsMarkAsReadMutationQuery = graphql`
+const NotificationsMarkAsReadMutationQuery = graphql`
   mutation NotificationsMarkAsReadMutation($input: NotificationsMarkAsReadInput!) {
     notificationsMarkAsRead(input: $input) {
       recipient {

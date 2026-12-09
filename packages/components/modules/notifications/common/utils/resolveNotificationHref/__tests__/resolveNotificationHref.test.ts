@@ -6,9 +6,7 @@ describe('resolveNotificationHref', () => {
   })
 
   it('reduces absolute http(s) URLs to pathname + search', () => {
-    expect(resolveNotificationHref('https://app.example.com/chat?roomId=x')).toBe(
-      '/chat?roomId=x',
-    )
+    expect(resolveNotificationHref('https://app.example.com/posts?id=x')).toBe('/posts?id=x')
     expect(resolveNotificationHref('http://app.example.com/a')).toBe('/a')
   })
 

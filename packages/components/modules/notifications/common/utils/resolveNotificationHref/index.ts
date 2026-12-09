@@ -2,8 +2,8 @@
  * Resolves a notification URL (in-app `data.notification_url` or push `extra.url`)
  * to an app-relative href, or `null` when it is not safely navigable.
  */
-// eslint-disable-next-line no-control-regex
-const FORBIDDEN_CHARS = /[\s\\\u0000-\u001f\u007f]/
+// Whitespace, backslashes and control characters (C0, DEL, C1) are never valid in an href.
+const FORBIDDEN_CHARS = /[\s\\]|\p{Cc}/u
 const ABSOLUTE_HTTP_URL = /^https?:\/\/[^/?#]+([/?#].*)?$/i
 const SAFE_PATH = /^\/(?![/\\])/
 

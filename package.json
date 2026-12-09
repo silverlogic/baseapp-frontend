@@ -92,7 +92,8 @@
       "metro-core@^0.83.0": ">=0.83.8 <0.84",
       "metro-config@^0.84.0": ">=0.84.5 <0.85",
       "cross-spawn@^7.0.0": ">=7.1.1 <8",
-      "terser@^5.0.0": ">=5.51.3 <6"
+      "terser@^5.0.0": ">=5.51.3 <6",
+      "css-what@^6.0.0": ">=8.1.0 <9"
     },
     "peerDependencyRules": {
       "allowedVersions": {
