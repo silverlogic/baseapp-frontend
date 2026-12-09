@@ -4,6 +4,7 @@
   "designSystem.autocompleteField.placeholder": "Pesquisar",
   "designSystem.avatar.deletedUser": "Avatar de usuário excluído",
   "designSystem.avatar.fallback": "Avatar padrão",
+  "designSystem.bottomDrawerHeader.back": "Voltar",
   "designSystem.customLogoCondensed.alt": "Logo condensado do projeto",
   "designSystem.dropzone.actionText": "Enviar imagem",
   "designSystem.dropzone.fileNotAccepted": "Arquivo não aceito, escolha o tipo correto",
