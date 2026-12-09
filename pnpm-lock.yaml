@@ -541,6 +541,9 @@ overrides:
   zod@^3.0.0: '>=4.6.6'
   glob@^13.0.0: '>=14.0.6 <15'
   glob@^14.0.0: '>=14.0.6 <15'
+  react-native>glob: '>=14.0.6 <15'
+  '@react-native/codegen>glob': '>=14.0.6 <15'
+  '@babel/cli>glob': '>=14.0.6 <15'
   minimatch@^10.0.0: '>=11.0.8 <12'
   minimatch@^11.0.0: '>=11.0.8 <12'
   '@expo/metro@~56.0.0': '>=56.0.2 <56.1'
@@ -12711,7 +12714,7 @@ snapshots:
       commander: 6.2.1
       convert-source-map: 2.0.0
       fs-readdir-recursive: 1.1.0
-      glob: 7.2.3
+      glob: 14.0.9
       make-dir: 2.1.0
       slash: 2.0.0
     optionalDependencies:
@@ -16643,7 +16646,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.7
       '@babel/parser': 7.29.7
-      glob: 7.2.3
+      glob: 14.0.9
       hermes-parser: 0.32.0
       invariant: 2.2.4
       nullthrows: 1.1.1
@@ -16763,7 +16766,9 @@ snapshots:
       metro-runtime: 0.84.5
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.83.6': {}
 
@@ -24358,7 +24363,7 @@ snapshots:
       base64-js: 1.5.1
       commander: 12.1.0
       flow-enums-runtime: 0.0.6
-      glob: 7.2.3
+      glob: 14.0.9
       hermes-compiler: 0.14.1
       invariant: 2.2.4
       jest-environment-node: 29.7.0
