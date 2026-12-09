@@ -1,4 +1,5 @@
 export { useSession } from './modules/user/useSession'
+export { useSessionRuntime } from './modules/user/useSessionRuntime'
 export { default as useCurrentUser } from './modules/user/useCurrentUser'
 export { default as useUpdateUser } from './modules/user/useUpdateUser'
 

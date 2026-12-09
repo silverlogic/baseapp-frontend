@@ -8,6 +8,7 @@ import {
 } from '@baseapp-frontend/utils'
 import { CURRENT_PROFILE_KEY_NAME } from '@baseapp-frontend/utils/constants/profile'
 import { awaitSessionRecovery } from '@baseapp-frontend/utils/functions/auth/awaitSessionRecovery'
+import { hasUnauthorizedGraphQLErrors } from '@baseapp-frontend/utils/functions/auth/hasUnauthorizedGraphQLErrors'
 import { baseAppFetch } from '@baseapp-frontend/utils/functions/fetch/baseAppFetch'
 import { getToken } from '@baseapp-frontend/utils/functions/token/getToken'
 
@@ -93,32 +94,6 @@ function getGraphQLErrors(response: GraphQLResponse): GraphQLErrorLike[] {
   }
 
   return response.errors as GraphQLErrorLike[]
-}
-
-function hasUnauthorizedGraphQLErrors(response: GraphQLResponse): boolean {
-  const errors = getGraphQLErrors(response)
-  if (errors.length === 0) return false
-
-  return errors.some((error) => {
-    const message = typeof error?.message === 'string' ? error.message : ''
-    const code =
-      error &&
-      typeof error === 'object' &&
-      'extensions' in error &&
-      error.extensions &&
-      typeof error.extensions === 'object' &&
-      'code' in error.extensions
-        ? String(error.extensions.code)
-        : ''
-
-    return (
-      /invalid token/i.test(message) ||
-      /authentication credentials/i.test(message) ||
-      /not authenticated/i.test(message) ||
-      /signature has expired/i.test(message) ||
-      code === 'UNAUTHENTICATED'
-    )
-  })
 }
 
 export async function httpFetch(

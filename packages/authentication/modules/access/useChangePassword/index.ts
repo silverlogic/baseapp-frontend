@@ -10,6 +10,7 @@ import { type SubmitHandler, useForm } from 'react-hook-form'
 
 import { getActiveAuthModule } from '../../auth-strategy/factory'
 import type { AuthError } from '../../auth-strategy/types'
+import useLogout from '../useLogout'
 import { DEFAULT_INITIAL_VALUES, DEFAULT_VALIDATION_SCHEMA } from './constants'
 import type { ChangePasswordForm, UseChangePassword } from './types'
 
@@ -17,20 +18,29 @@ const useChangePassword = ({
   token,
   validationSchema = DEFAULT_VALIDATION_SCHEMA,
   defaultValues = DEFAULT_INITIAL_VALUES,
+  mode = 'onChange',
   enableFormApiErrors = true,
   options = {},
 }: UseChangePassword) => {
   const strategy = useMemo(() => getActiveAuthModule().strategy, [])
+  const { endLocalSession } = useLogout()
 
   const form = useForm<ChangePasswordForm>({
     defaultValues,
     resolver: zodResolver(validationSchema),
-    mode: 'onChange',
+    mode,
   })
 
   const mutation = useMutation({
-    mutationFn: ({ currentPassword, newPassword }: ChangePasswordForm) =>
-      strategy.changePassword({ currentPassword, newPassword, token }),
+    mutationFn: async ({ currentPassword, newPassword }: ChangePasswordForm) => {
+      const result = await strategy.changePassword({ currentPassword, newPassword, token })
+      if (result.sessionEnded) {
+        // The stored tokens no longer work. Drop them here, so no screen has to: clearing the
+        // session is what sends the user to log in again with the new password.
+        await endLocalSession('password_changed')
+      }
+      return result
+    },
     ...options,
     onError: (err: AuthError | Error, variables, context) => {
       options?.onError?.(err, variables, context)

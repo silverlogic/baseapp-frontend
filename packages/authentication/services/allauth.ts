@@ -1,7 +1,16 @@
 import { baseAppFetch } from '@baseapp-frontend/utils/functions/fetch/baseAppFetch'
 
-import type { AllAuthLoginResponse, AllAuthResetPasswordRequest } from '../types/allauth'
-import type { ForgotPasswordRequest, LoginRequest, RegisterRequest } from '../types/auth'
+import type {
+  AllAuthLoginResponse,
+  AllAuthResetPasswordRequest,
+  AllAuthResponse,
+} from '../types/allauth'
+import type {
+  ChangePasswordRequest,
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+} from '../types/auth'
 
 /**
  * AllAuth API service for headless authentication endpoints
@@ -55,6 +64,20 @@ export default class AllAuthApi {
     return baseAppFetch(`/_allauth/app/v1/auth/password/reset`, {
       method: 'POST',
       body: { password, key },
+    })
+  }
+
+  /**
+   * Changes the password of the logged-in user. Allauth revokes the access and refresh tokens and
+   * answers with a rotated session token only (`meta.sessionToken`).
+   */
+  static changePassword({
+    currentPassword,
+    newPassword,
+  }: Pick<ChangePasswordRequest, 'currentPassword' | 'newPassword'>): Promise<AllAuthResponse> {
+    return baseAppFetch(`/_allauth/app/v1/account/password/change`, {
+      method: 'POST',
+      body: { currentPassword, newPassword },
     })
   }
 

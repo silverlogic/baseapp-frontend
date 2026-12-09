@@ -3,6 +3,7 @@ import { ComponentWithProviders, renderHook } from '@baseapp-frontend/test'
 import { MFA_API_KEY } from '../../../../services/mfa'
 import { USER_API_KEY } from '../../../../services/user'
 import { withAuthenticationTestProviders } from '../../../tests/utils'
+import { SESSION_QUERY_KEY } from '../../../user/useSession'
 import useLogout from '../index'
 
 const mockStrategyLogout = vi.fn().mockResolvedValue(undefined)
@@ -88,6 +89,30 @@ describe('useLogout hook', () => {
     await result.current.logout()
 
     expect(mockClear).toHaveBeenCalledWith(undefined)
+  })
+
+  test('drops the cached session state even when no logout event is emitted', async () => {
+    // Without the event nothing else tells `useSession` the session is gone, so a guard reading
+    // the cache would keep treating the visitor as logged in.
+    const { result } = renderHook(() => useLogout({ emitLogoutEvent: false }), {
+      wrapper: withAuthenticationTestProviders(ComponentWithProviders),
+    })
+
+    await result.current.logout()
+
+    expect(mockResetQueries).toHaveBeenCalledWith({ queryKey: SESSION_QUERY_KEY })
+  })
+
+  test('endLocalSession drops the stored session and cached user without calling the server', async () => {
+    const { result } = renderHook(() => useLogout(), { wrapper: ComponentWithProviders })
+
+    await result.current.endLocalSession('password_changed')
+
+    expect(mockStrategyLogout).not.toHaveBeenCalled()
+    expect(mockClear).toHaveBeenCalledWith('password_changed')
+    expect(mockResetQueries).toHaveBeenCalledWith({ queryKey: SESSION_QUERY_KEY })
+    expect(mockResetQueries).toHaveBeenCalledWith({ queryKey: USER_API_KEY.getUser() })
+    expect(mockResetQueries).toHaveBeenCalledWith({ queryKey: MFA_API_KEY.default })
   })
 
   test('ends the server session with the stored tokens, read before they are cleared', async () => {
