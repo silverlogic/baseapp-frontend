@@ -26,3 +26,16 @@ CVE-2026-85393 exp:2026-12-31
 # patterns from our own config, never untrusted input, and never ship in an app
 # bundle. Re-evaluate by 2026-11-11.
 CVE-2026-93687 exp:2026-11-11
+#
+# minimatch 3.1.5: DoS via crafted pattern expansion. Held by eslint 8, which
+# needs minimatch 3's callable CommonJS default that 11 removes. Needs
+# optimizationLevel >= 2, which 3.x does not have, and is reached only through
+# lint tooling, never shipped in an app bundle. Re-evaluate by 2026-12-31.
+CVE-2026-118764 exp:2026-12-31
+#
+# glob 7.2.3: absolute `ignore` bypass when the root path contains braces. Fixed
+# only in 14.0.6. react-native, @react-native/codegen and @babel/cli are
+# overridden onto 14; jest 29, test-exclude 6 and rimraf 3 need APIs glob 14
+# removed. Reached only through test, lint and dev-server tooling, never shipped
+# in an app bundle. Re-evaluate by 2027-03-07.
+CVE-2026-144291 exp:2027-03-07

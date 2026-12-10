@@ -120,7 +120,13 @@ const groupDetailsResponse = ({
       participantsCount: participants.length,
       participantIds: participants.map((edge) => edge.node.profile.id),
       isArchived: false,
+      // Mirrors the server resolver: true only when the signed-in profile is the one admin.
       isSoleAdmin:
+        participants.some(
+          (edge) =>
+            edge.node.profile.id === CURRENT_PROFILE_ID &&
+            edge.node.role === PARTICIPANT_ROLES.admin,
+        ) &&
         participants.filter((edge) => edge.node.role === PARTICIPANT_ROLES.admin).length === 1,
       image: image || null,
       title,
