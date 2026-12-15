@@ -1,3 +1,5 @@
+import { getLocales } from 'expo-localization'
+import { getItem } from 'expo-secure-store'
 import humps from 'humps'
 import * as nextHeadersNS from 'next/headers'
 import type { Mock, MockInstance } from 'vitest'
@@ -6,6 +8,7 @@ import { baseAppFetch } from '..'
 import { LOGOUT_EVENT } from '../../../../constants/events'
 import { broadcastEvent } from '../../../events'
 import { getExpoConstant } from '../../../expo'
+import { isMobilePlatform } from '../../../os'
 import { getToken, isUserTokenValid, refreshAccessToken } from '../../../token'
 import * as decodeJWTNS from '../../../token/decodeJWT'
 import * as getTokenNS from '../../../token/getToken'
@@ -55,6 +58,21 @@ vi.mock('next/headers', async () => ({
   cookies: vi.fn(),
   headers: vi.fn(),
 }))
+vi.mock('../../../os', async () => ({
+  isMobilePlatform: vi.fn(),
+}))
+vi.mock('expo-secure-store', async () => ({
+  getItem: vi.fn(),
+}))
+vi.mock('expo-localization', async () => ({
+  getLocales: vi.fn(),
+}))
+// The native implementation, which React Native's bundler picks on iOS and Android (the web
+// file returns undefined). The web cases here never reach it: they don't run the native branch.
+vi.mock(
+  '../../../language/getDeviceAcceptLanguage',
+  async () => import('../../../language/getDeviceAcceptLanguage/index.native'),
+)
 vi.mock('../../../expo', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../expo')>()
   return { getExpoConstant: vi.fn(actual.getExpoConstant) }
@@ -108,6 +126,7 @@ describe('baseAppFetch', () => {
     staticGetTokenMock.mockReturnValue(null)
     staticRefreshAccessTokenMock.mockResolvedValue('new-token')
     staticIsUserTokenValidMock.mockReturnValue(true)
+    ;(isMobilePlatform as Mock).mockReturnValue(false)
   })
 
   afterEach(() => {
@@ -617,6 +636,97 @@ describe('baseAppFetch', () => {
           headers: expect.objectContaining({ 'X-Forwarded-Host': 'other.example.com' }),
         }),
       )
+    })
+  })
+  describe('Accept-Language', () => {
+    const DEVICE_LOCALES = [
+      { languageTag: 'pt-BR', languageCode: 'pt' },
+      { languageTag: 'en-US', languageCode: 'en' },
+    ]
+
+    const sentHeaders = () => (fetch as Mock).mock.calls[0]![1].headers
+
+    beforeEach(() => {
+      ;(getLocales as Mock).mockReturnValue(DEVICE_LOCALES)
+    })
+
+    it('sends the saved language on native, not the device one', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue('es')
+
+      await baseAppFetch('/test')
+
+      expect(sentHeaders()['Accept-Language']).toBe('es')
+      expect(getLocales).not.toHaveBeenCalled()
+    })
+
+    it('sends the saved language on native over an Accept-Language passed by the caller', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue('es')
+
+      await baseAppFetch('/test', { headers: { 'Accept-Language': 'fr' } })
+
+      expect(sentHeaders()['Accept-Language']).toBe('es')
+      expect(getLocales).not.toHaveBeenCalled()
+    })
+
+    it("sends the device's languages on native when no language is saved", async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue(null)
+
+      await baseAppFetch('/test')
+
+      expect(sentHeaders()['Accept-Language']).toBe('pt-BR, en-US;q=0.9')
+    })
+
+    it('reads the device languages on every request, so a change applies to the next one', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue(null)
+
+      await baseAppFetch('/test')
+      ;(getLocales as Mock).mockReturnValue([{ languageTag: 'en-GB', languageCode: 'en' }])
+      await baseAppFetch('/test')
+
+      expect((fetch as Mock).mock.calls[1]![1].headers['Accept-Language']).toBe('en-GB')
+    })
+
+    it('sends no Accept-Language on native when the device reports no language', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue(null)
+      ;(getLocales as Mock).mockReturnValue([])
+
+      await baseAppFetch('/test')
+
+      expect(sentHeaders()).not.toHaveProperty('Accept-Language')
+    })
+
+    it('keeps an Accept-Language passed by the caller on native when no language is saved', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue(null)
+
+      await baseAppFetch('/test', { headers: { 'Accept-Language': 'fr' } })
+
+      expect(sentHeaders()['Accept-Language']).toBe('fr')
+      expect(getLocales).not.toHaveBeenCalled()
+    })
+
+    it('keeps a lowercase accept-language passed by the caller on native', async () => {
+      ;(isMobilePlatform as Mock).mockReturnValue(true)
+      ;(getItem as Mock).mockReturnValue(null)
+
+      await baseAppFetch('/test', {
+        headers: { 'accept-language': 'fr' } as Record<string, string>,
+      })
+
+      expect(sentHeaders()).toEqual(expect.objectContaining({ 'accept-language': 'fr' }))
+      expect(sentHeaders()).not.toHaveProperty('Accept-Language')
+    })
+
+    it('leaves the language to the browser on the web when none is saved', async () => {
+      await baseAppFetch('/test')
+
+      expect(sentHeaders()).not.toHaveProperty('Accept-Language')
+      expect(getLocales).not.toHaveBeenCalled()
     })
   })
 })
