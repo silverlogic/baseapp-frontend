@@ -49,3 +49,36 @@ vulnerabilities:
       APIs glob 14 removed. Every caller that can take glob 14 is overridden onto
       it. Reached only through test, lint and dev-server tooling over our own
       paths, not any shipped bundle.
+
+  # css-what 6.2.2: deeply nested selectors overflow the call stack when parsed
+  # or serialized (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff), and raw CSS
+  # delimiters pass through selectors (GHSA-4x64-245j-54h4). Fixed only in
+  # 8.1.0, which is ESM-only and needs css-select 7.
+  #
+  # Held by css-select 5 under react-native-svg 15, and css-select 4 under
+  # renderkid (html-webpack-plugin's error formatter, dev only). react-native-svg
+  # calls css-select only from its CSS components (SvgCss, SvgCssUri,
+  # SvgWithCss), which nothing in this repo or the template uses, so no selector
+  # is ever parsed at runtime. Forcing css-what 8 under css-select 4/5 would load
+  # an ES module from CommonJS inside Metro and the mobile app, untested. Drop
+  # this once react-native-svg moves to css-select 7.
+  - id: CVE-2026-141399
+    purls:
+      - "pkg:npm/css-what@6.2.2"
+    expired_at: 2027-03-31
+    statement: >-
+      css-what 6.2.2 only, held by css-select 4/5 (react-native-svg, renderkid);
+      the fix is ESM-only 8.1.0. Only react-native-svg's CSS components call it,
+      and nothing uses them, so no selector is parsed at runtime.
+  - id: CVE-2026-141400
+    purls:
+      - "pkg:npm/css-what@6.2.2"
+    expired_at: 2027-03-31
+    statement: >-
+      Same as CVE-2026-141399.
+  - id: CVE-2026-141401
+    purls:
+      - "pkg:npm/css-what@6.2.2"
+    expired_at: 2027-03-31
+    statement: >-
+      Same as CVE-2026-141399.
