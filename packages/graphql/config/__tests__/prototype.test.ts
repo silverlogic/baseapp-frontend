@@ -33,10 +33,7 @@ const subscribeThroughEnvironment = (
   onNext: (response: unknown) => void,
   variables: Record<string, unknown> = {},
 ) =>
-  createEnvironment()
-    .getNetwork()
-    .execute(subscription, variables, {})
-    .subscribe({ next: onNext })
+  createEnvironment().getNetwork().execute(subscription, variables, {}).subscribe({ next: onNext })
 
 // The registry lives on globalThis; reset it so tests stay independent.
 const unregisterPrototypeNetwork = () => {
@@ -46,9 +43,33 @@ const unregisterPrototypeNetwork = () => {
 }
 
 describe('prototype network seam', () => {
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_BASEAPP_PROTOTYPE', 'true'))
+
   afterEach(() => {
     unregisterPrototypeNetwork()
+    vi.unstubAllEnvs()
     vi.clearAllMocks()
+  })
+
+  describe('in an app built without NEXT_PUBLIC_BASEAPP_PROTOTYPE', () => {
+    beforeEach(() => vi.stubEnv('NEXT_PUBLIC_BASEAPP_PROTOTYPE', ''))
+
+    it('refuses to register a network', () => {
+      expect(() => registerPrototypeNetwork({ fetch: vi.fn() })).toThrow(
+        /NEXT_PUBLIC_BASEAPP_PROTOTYPE/,
+      )
+    })
+
+    it('ignores a network another script put on globalThis, and stays on HTTP', async () => {
+      const fetch = vi.fn()
+      ;(globalThis as Record<symbol, unknown>)[
+        Symbol.for('@baseapp-frontend/graphql/prototype-network')
+      ] = { fetch }
+
+      expect(getPrototypeNetwork()).toBeUndefined()
+      await expect(httpFetch(query, {})).resolves.toEqual({ data: { source: 'http' } })
+      expect(fetch).not.toHaveBeenCalled()
+    })
   })
 
   describe('with no network registered', () => {

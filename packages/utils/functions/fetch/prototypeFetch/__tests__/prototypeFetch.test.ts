@@ -33,12 +33,14 @@ describe('prototype fetch seam', () => {
   beforeEach(async () => {
     global.fetch = networkFetch
     process.env.NEXT_PUBLIC_API_BASE_URL = API_BASE_URL
+    vi.stubEnv('NEXT_PUBLIC_BASEAPP_PROTOTYPE', 'true')
     const Cookies = (await import('js-cookie')).default
     ;(Cookies.get as unknown as Mock).mockReturnValue(undefined)
   })
 
   afterEach(() => {
     unregisterPrototypeFetch()
+    vi.unstubAllEnvs()
     vi.clearAllMocks()
   })
 
@@ -57,15 +59,33 @@ describe('prototype fetch seam', () => {
     expect(getPrototypeFetch()).toBe(handler)
   })
 
+  describe('in an app built without NEXT_PUBLIC_BASEAPP_PROTOTYPE', () => {
+    beforeEach(() => vi.stubEnv('NEXT_PUBLIC_BASEAPP_PROTOTYPE', ''))
+
+    it('refuses to register a handler', () => {
+      expect(() => registerPrototypeFetch(vi.fn())).toThrow(/NEXT_PUBLIC_BASEAPP_PROTOTYPE/)
+    })
+
+    it('ignores a handler another script put on globalThis, and calls the network', async () => {
+      const handler = vi.fn()
+      ;(globalThis as Record<symbol, unknown>)[
+        Symbol.for('@baseapp-frontend/utils/prototype-fetch')
+      ] = handler
+      networkFetch.mockResolvedValue(jsonResponse({ id: 1 }))
+
+      expect(getPrototypeFetch()).toBeUndefined()
+      await baseAppFetch('/users/me')
+      expect(handler).not.toHaveBeenCalled()
+      expect(networkFetch).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('baseAppFetch calls the network when no handler is registered', async () => {
     networkFetch.mockResolvedValueOnce(jsonResponse({ id: 1 }))
 
     await baseAppFetch('/users/me')
 
-    expect(networkFetch).toHaveBeenCalledWith(
-      `${API_BASE_URL}/users/me`,
-      expect.anything(),
-    )
+    expect(networkFetch).toHaveBeenCalledWith(`${API_BASE_URL}/users/me`, expect.anything())
   })
 
   it('baseAppFetch sends the API path and request to the registered handler', async () => {
