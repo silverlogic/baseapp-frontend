@@ -29,9 +29,12 @@ export const registerPrototypeFetch = (handler: PrototypeFetch) => {
   ;(globalThis as GlobalWithPrototypeFetch)[FETCH_KEY] = handler
 }
 
-export const getPrototypeFetch = () =>
-  process.env.BASEAPP_PROTOTYPE === 'true'
-    ? (globalThis as GlobalWithPrototypeFetch)[FETCH_KEY]
-    : undefined
+// A block body, not `() => process.env…`: a bundler that defines `process.env` as an object literal
+// (webpack's DefinePlugin with `'process.env': JSON.stringify({…})`) would turn a concise body into
+// `() => {…}.BASEAPP_PROTOTYPE`, which parses as a function body and fails to load.
+export const getPrototypeFetch = () => {
+  if (process.env.BASEAPP_PROTOTYPE !== 'true') return undefined
+  return (globalThis as GlobalWithPrototypeFetch)[FETCH_KEY]
+}
 
 export type * from './types'

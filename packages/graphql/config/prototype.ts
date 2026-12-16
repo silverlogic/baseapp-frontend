@@ -47,7 +47,10 @@ export const registerPrototypeNetwork = (network: PrototypeNetwork) => {
   ;(globalThis as GlobalWithNetwork)[NETWORK_KEY] = network
 }
 
-export const getPrototypeNetwork = () =>
-  process.env.BASEAPP_PROTOTYPE === 'true'
-    ? (globalThis as GlobalWithNetwork)[NETWORK_KEY]
-    : undefined
+// A block body, not `() => process.env…`: a bundler that defines `process.env` as an object literal
+// (webpack's DefinePlugin with `'process.env': JSON.stringify({…})`) would turn a concise body into
+// `() => {…}.BASEAPP_PROTOTYPE`, which parses as a function body and fails to load.
+export const getPrototypeNetwork = () => {
+  if (process.env.BASEAPP_PROTOTYPE !== 'true') return undefined
+  return (globalThis as GlobalWithNetwork)[NETWORK_KEY]
+}
