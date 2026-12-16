@@ -19,3 +19,9 @@ export interface CardHoldNotificationProps {
   CardHoldStaffNotice?: FC<CardHoldStaffNoticeProps>
   CardHoldStaffNoticeProps?: Partial<CardHoldStaffNoticeProps>
 }
+
+export interface CardHoldStaffNoticeLoaderProps extends Required<
+  Pick<CardHoldNotificationProps, 'CardHoldStaffNotice' | 'CardHoldStaffNoticeProps'>
+> {
+  cardHoldId: string
+}

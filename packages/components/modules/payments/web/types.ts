@@ -139,8 +139,11 @@ export interface Purchase {
 }
 
 export interface CreatedPurchase extends Purchase {
-  /** Confirms the invoice's payment in the browser; only returned on creation. */
-  clientSecret: string
+  /**
+   * Confirms the invoice's payment in the browser; only returned on creation. `null` when there is
+   * nothing to pay (a zero total).
+   */
+  clientSecret: string | null
 }
 
 export interface PurchaseItem {

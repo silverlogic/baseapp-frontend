@@ -123,17 +123,21 @@ const OneTimeCheckout: FC<OneTimeCheckoutProps> = ({
         )
         return
       }
-      try {
-        // Handles 3D Secure as well; the hook already toasts Stripe's own error message.
-        await confirmCardPayment({
-          clientSecret: created.clientSecret,
-          paymentMethodId: selectedPaymentMethodId,
-        })
-      } catch (error) {
-        setPaymentError(
-          extractErrorMessage(error, intl.formatMessage(CHECKOUT_MESSAGES.unexpectedError)),
-        )
-        return
+      // A free order has nothing to confirm: the backend sends no client secret, and the
+      // purchase still has to be tracked so "Try again" cannot create a second one.
+      if (created.clientSecret) {
+        try {
+          // Handles 3D Secure as well; the hook already toasts Stripe's own error message.
+          await confirmCardPayment({
+            clientSecret: created.clientSecret,
+            paymentMethodId: selectedPaymentMethodId,
+          })
+        } catch (error) {
+          setPaymentError(
+            extractErrorMessage(error, intl.formatMessage(CHECKOUT_MESSAGES.unexpectedError)),
+          )
+          return
+        }
       }
       // Paid in the browser; the purchase turns `paid` once Stripe's webhook reaches the backend.
       setPurchaseId(created.id)

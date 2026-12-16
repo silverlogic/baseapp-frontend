@@ -1,15 +1,34 @@
-import { FC } from 'react'
+import { FC, Suspense } from 'react'
 
 import { formatRelativeTime } from '@baseapp-frontend/utils'
 
+import { useLazyLoadQuery } from 'react-relay'
+
+import { CardHoldNotificationQuery as CardHoldNotificationQueryType } from '../../../../../../__generated__/CardHoldNotificationQuery.graphql'
 import { CardHoldStaffNotice as DefaultCardHoldStaffNotice } from '../../../../../payments/web'
+import { CardHoldNotificationQuery } from '../../../../common'
 import DefaultNotificationAvatar from '../Notification/NotificationAvatar'
 import DefaultNotificationHeader from '../Notification/NotificationHeader'
 import {
   NotificationContent as DefaultNotificationContent,
   NotificationRoot as DefaultNotificationRoot,
 } from '../styled'
-import { CardHoldNotificationProps } from './types'
+import { CardHoldNotificationProps, CardHoldStaffNoticeLoaderProps } from './types'
+
+const CardHoldStaffNoticeLoader: FC<CardHoldStaffNoticeLoaderProps> = ({
+  cardHoldId,
+  CardHoldStaffNotice,
+  CardHoldStaffNoticeProps,
+}) => {
+  const { node } = useLazyLoadQuery<CardHoldNotificationQueryType>(
+    CardHoldNotificationQuery,
+    { id: cardHoldId },
+    { fetchPolicy: 'store-and-network' },
+  )
+  // eslint-disable-next-line no-underscore-dangle
+  if (node?.__typename !== 'CardHold') return null
+  return <CardHoldStaffNotice cardHold={node} {...CardHoldStaffNoticeProps} />
+}
 
 /**
  * A card hold that needs staff (`PAYMENTS.CARD_HOLD_FAILED`, `PAYMENTS.CARD_HOLD_PARTIALLY_PAID`):
@@ -27,9 +46,7 @@ const CardHoldNotification: FC<CardHoldNotificationProps> = ({
   CardHoldStaffNotice = DefaultCardHoldStaffNotice,
   CardHoldStaffNoticeProps = {},
 }) => {
-  const { target } = notification
-  // eslint-disable-next-line no-underscore-dangle
-  const cardHold = target?.__typename === 'CardHold' ? target : null
+  const cardHoldId = notification.target?.id
 
   return (
     <NotificationRoot>
@@ -46,7 +63,15 @@ const CardHoldNotification: FC<CardHoldNotificationProps> = ({
           unread={notification.unread}
           {...NotificationHeaderProps}
         />
-        {cardHold && <CardHoldStaffNotice cardHold={cardHold} {...CardHoldStaffNoticeProps} />}
+        {cardHoldId && (
+          <Suspense fallback={null}>
+            <CardHoldStaffNoticeLoader
+              cardHoldId={cardHoldId}
+              CardHoldStaffNotice={CardHoldStaffNotice}
+              CardHoldStaffNoticeProps={CardHoldStaffNoticeProps}
+            />
+          </Suspense>
+        )}
       </NotificationContent>
     </NotificationRoot>
   )

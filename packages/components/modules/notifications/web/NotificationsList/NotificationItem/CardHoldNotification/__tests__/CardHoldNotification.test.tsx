@@ -5,7 +5,10 @@ import { render as baseRender, screen } from '@baseapp-frontend/test'
 import { ThemeProvider, createTheme } from '@mui/material'
 import { IntlProvider } from 'react-intl'
 
+import { NotificationItemFragment } from '../../../../../common'
 import NotificationItemRenderer from '../../NotificationItemRenderer'
+
+const { useLazyLoadQueryMock } = vi.hoisted(() => ({ useLazyLoadQueryMock: vi.fn() }))
 
 // The payments barrel reaches a design-system hook that reads localStorage when imported.
 vi.hoisted(() => {
@@ -37,6 +40,7 @@ vi.mock('react-relay', async () => ({
   ...(await vi.importActual('react-relay')),
   graphql: vi.fn((strings: TemplateStringsArray) => strings.join('')),
   useFragment: (_fragment: unknown, ref: unknown) => ref,
+  useLazyLoadQuery: useLazyLoadQueryMock,
   useMutation: () => [vi.fn(), false],
 }))
 
@@ -45,9 +49,12 @@ vi.mock('@baseapp-frontend/utils', async () => ({
   useNotification: () => ({ sendToast: vi.fn(), sendMutationErrorToast: vi.fn() }),
 }))
 
+const HOLD_ID = 'Q2FyZEhvbGQ6MQ=='
+const holdTarget = { __typename: 'CardHold', id: HOLD_ID }
+
 const cardHold = (overrides: Record<string, unknown> = {}) => ({
   __typename: 'CardHold',
-  id: 'Q2FyZEhvbGQ6MQ==',
+  id: HOLD_ID,
   status: 'failed',
   kept: false,
   failureReason: 'card_declined',
@@ -56,6 +63,9 @@ const cardHold = (overrides: Record<string, unknown> = {}) => ({
   canDecide: true,
   ...overrides,
 })
+
+// What `CardHoldNotificationQuery` returns for the hold.
+const queriedHold = (node: unknown) => useLazyLoadQueryMock.mockReturnValue({ node })
 
 const notification = (verb: string, target: unknown, description: string) =>
   ({
@@ -72,12 +82,21 @@ const notification = (verb: string, target: unknown, description: string) =>
   }) as any
 
 describe('CardHoldNotification', () => {
+  beforeEach(() => {
+    useLazyLoadQueryMock.mockReset()
+  })
+
+  it('keeps CardHold out of the notifications fragment, for backends without card holds', () => {
+    expect(NotificationItemFragment).not.toContain('CardHold')
+  })
+
   it('shows a failed hold with its staff notice and actions', () => {
+    queriedHold(cardHold())
     render(
       <NotificationItemRenderer
         notification={notification(
           'PAYMENTS.CARD_HOLD_FAILED',
-          cardHold(),
+          holdTarget,
           'The card hold for Order 7 failed.',
         )}
       />,
@@ -90,14 +109,20 @@ describe('CardHoldNotification', () => {
     expect(screen.getByRole('button', { name: 'Keep' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry hold' })).toBeInTheDocument()
+    expect(useLazyLoadQueryMock).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: HOLD_ID },
+      expect.anything(),
+    )
   })
 
   it('shows a partially paid hold with Mark paid', () => {
+    queriedHold(cardHold({ status: 'captured', paymentStatus: 'partially_paid' }))
     render(
       <NotificationItemRenderer
         notification={notification(
           'PAYMENTS.CARD_HOLD_PARTIALLY_PAID',
-          cardHold({ status: 'captured', paymentStatus: 'partially_paid' }),
+          holdTarget,
           'Order 7 was only partly paid: the charge above the hold was declined.',
         )}
       />,
@@ -108,11 +133,12 @@ describe('CardHoldNotification', () => {
   })
 
   it('keeps the sentence but drops the notice once the hold is settled', () => {
+    queriedHold(cardHold({ paymentStatus: 'paid', kept: true }))
     render(
       <NotificationItemRenderer
         notification={notification(
           'PAYMENTS.CARD_HOLD_FAILED',
-          cardHold({ paymentStatus: 'paid', kept: true }),
+          holdTarget,
           'The card hold for Order 7 failed.',
         )}
       />,
@@ -132,12 +158,30 @@ describe('CardHoldNotification', () => {
 
     expect(screen.getByText('The card hold failed.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(useLazyLoadQueryMock).not.toHaveBeenCalled()
+  })
+
+  it('shows only the sentence when the hold cannot be fetched', () => {
+    queriedHold(null)
+    render(
+      <NotificationItemRenderer
+        notification={notification(
+          'PAYMENTS.CARD_HOLD_FAILED',
+          holdTarget,
+          'The card hold failed.',
+        )}
+      />,
+    )
+
+    expect(screen.getByText('The card hold failed.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('takes a replacement notice', () => {
+    queriedHold(cardHold())
     render(
       <NotificationItemRenderer
-        notification={notification('PAYMENTS.CARD_HOLD_FAILED', cardHold(), 'Failed.')}
+        notification={notification('PAYMENTS.CARD_HOLD_FAILED', holdTarget, 'Failed.')}
         CardHoldNotificationProps={{
           CardHoldStaffNotice: () => <p>custom notice</p>,
         }}
