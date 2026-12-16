@@ -4,6 +4,7 @@ export * from './graphql/mutations/NotificationSettingToggle'
 export * from './graphql/mutations/NotificationsMarkAllAsRead'
 export * from './graphql/mutations/NotificationsMarkAsRead'
 
+export * from './graphql/queries/CardHoldNotification'
 export * from './graphql/queries/NotificationItem'
 export * from './graphql/queries/NotificationsList'
 export * from './graphql/queries/NotificationsPopover'
