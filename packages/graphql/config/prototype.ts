@@ -12,10 +12,10 @@ import type {
  *
  * An app that wants it (e.g. `apps/prototype`) registers a network once per runtime: on the server
  * before the first request, in the browser before the first fetch. `httpFetch` and
- * `websocketFetch` hand every operation to it. It is off unless the app is built with
- * `NEXT_PUBLIC_BASEAPP_PROTOTYPE=true`: Next.js inlines that value at build time, so in every other
- * app `getPrototypeNetwork` compiles to `undefined` and no script on the page (a third-party tag, an
- * extension, an XSS) can register a network that would see every operation.
+ * `websocketFetch` hand every operation to it. It is off unless the app's `next.config` sets
+ * `env: { BASEAPP_PROTOTYPE: 'true' }`: Next.js inlines that value at build time, so in every other
+ * app `getPrototypeNetwork` compiles to `undefined` and no script on the page (a third-party tag,
+ * an extension, an XSS) can register a network that would see every operation.
  */
 export type PrototypeNetwork = {
   // Must resolve to plain, JSON-shaped objects, as if the response came over HTTP: Server
@@ -35,17 +35,19 @@ const NETWORK_KEY = Symbol.for('@baseapp-frontend/graphql/prototype-network')
 
 type GlobalWithNetwork = typeof globalThis & { [NETWORK_KEY]?: PrototypeNetwork }
 
-// Spelled out in full each time: Next.js only inlines a literal `process.env.NEXT_PUBLIC_*`.
+// Spelled out in full each time: Next.js only inlines a literal `process.env.<key>`. Not a
+// NEXT_PUBLIC_ variable on purpose: those can be set per deployment at runtime (apps/web replaces
+// placeholders when the container starts); this one exists only in the prototype app's build.
 export const registerPrototypeNetwork = (network: PrototypeNetwork) => {
-  if (process.env.NEXT_PUBLIC_BASEAPP_PROTOTYPE !== 'true') {
+  if (process.env.BASEAPP_PROTOTYPE !== 'true') {
     throw new Error(
-      'registerPrototypeNetwork needs the app built with NEXT_PUBLIC_BASEAPP_PROTOTYPE=true.',
+      "registerPrototypeNetwork needs BASEAPP_PROTOTYPE: 'true' in the app's next.config env.",
     )
   }
   ;(globalThis as GlobalWithNetwork)[NETWORK_KEY] = network
 }
 
 export const getPrototypeNetwork = () =>
-  process.env.NEXT_PUBLIC_BASEAPP_PROTOTYPE === 'true'
+  process.env.BASEAPP_PROTOTYPE === 'true'
     ? (globalThis as GlobalWithNetwork)[NETWORK_KEY]
     : undefined

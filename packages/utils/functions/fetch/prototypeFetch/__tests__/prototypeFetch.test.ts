@@ -33,7 +33,7 @@ describe('prototype fetch seam', () => {
   beforeEach(async () => {
     global.fetch = networkFetch
     process.env.NEXT_PUBLIC_API_BASE_URL = API_BASE_URL
-    vi.stubEnv('NEXT_PUBLIC_BASEAPP_PROTOTYPE', 'true')
+    vi.stubEnv('BASEAPP_PROTOTYPE', 'true')
     const Cookies = (await import('js-cookie')).default
     ;(Cookies.get as unknown as Mock).mockReturnValue(undefined)
   })
@@ -59,11 +59,11 @@ describe('prototype fetch seam', () => {
     expect(getPrototypeFetch()).toBe(handler)
   })
 
-  describe('in an app built without NEXT_PUBLIC_BASEAPP_PROTOTYPE', () => {
-    beforeEach(() => vi.stubEnv('NEXT_PUBLIC_BASEAPP_PROTOTYPE', ''))
+  describe('in an app built without BASEAPP_PROTOTYPE', () => {
+    beforeEach(() => vi.stubEnv('BASEAPP_PROTOTYPE', ''))
 
     it('refuses to register a handler', () => {
-      expect(() => registerPrototypeFetch(vi.fn())).toThrow(/NEXT_PUBLIC_BASEAPP_PROTOTYPE/)
+      expect(() => registerPrototypeFetch(vi.fn())).toThrow(/BASEAPP_PROTOTYPE/)
     })
 
     it('ignores a handler another script put on globalThis, and calls the network', async () => {

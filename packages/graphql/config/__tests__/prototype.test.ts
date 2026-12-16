@@ -43,7 +43,7 @@ const unregisterPrototypeNetwork = () => {
 }
 
 describe('prototype network seam', () => {
-  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_BASEAPP_PROTOTYPE', 'true'))
+  beforeEach(() => vi.stubEnv('BASEAPP_PROTOTYPE', 'true'))
 
   afterEach(() => {
     unregisterPrototypeNetwork()
@@ -51,13 +51,11 @@ describe('prototype network seam', () => {
     vi.clearAllMocks()
   })
 
-  describe('in an app built without NEXT_PUBLIC_BASEAPP_PROTOTYPE', () => {
-    beforeEach(() => vi.stubEnv('NEXT_PUBLIC_BASEAPP_PROTOTYPE', ''))
+  describe('in an app built without BASEAPP_PROTOTYPE', () => {
+    beforeEach(() => vi.stubEnv('BASEAPP_PROTOTYPE', ''))
 
     it('refuses to register a network', () => {
-      expect(() => registerPrototypeNetwork({ fetch: vi.fn() })).toThrow(
-        /NEXT_PUBLIC_BASEAPP_PROTOTYPE/,
-      )
+      expect(() => registerPrototypeNetwork({ fetch: vi.fn() })).toThrow(/BASEAPP_PROTOTYPE/)
     })
 
     it('ignores a network another script put on globalThis, and stays on HTTP', async () => {
