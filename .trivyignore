@@ -39,3 +39,12 @@ CVE-2026-118764 exp:2026-12-31
 # removed. Reached only through test, lint and dev-server tooling, never shipped
 # in an app bundle. Re-evaluate by 2027-03-07.
 CVE-2026-144291 exp:2027-03-07
+#
+# css-what 6.2.2: stack overflow on deeply nested selectors and raw CSS
+# delimiters passed through. Fixed only in 8.1.0 (ESM-only, needs css-select 7).
+# Held by css-select 4/5 under react-native-svg and renderkid; only
+# react-native-svg's CSS components (SvgCss, SvgCssUri) call it, and nothing
+# uses them. Re-evaluate by 2027-03-31.
+CVE-2026-141399 exp:2027-03-31
+CVE-2026-141400 exp:2027-03-31
+CVE-2026-141401 exp:2027-03-31
