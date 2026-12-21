@@ -1,11 +1,12 @@
 'use client'
 
-import { ChangeEventHandler, FC, FocusEventHandler } from 'react'
+import { ChangeEventHandler, FC, FocusEventHandler, Ref } from 'react'
 
 import { Controller } from 'react-hook-form'
 
 import useDebounce from '../../../hooks/useDebounce'
 import type { DebouncedFunction, WithControllerProps } from './types'
+import { mergeRefs, toFocusTarget } from './utils'
 
 function withController<T>(
   Component: FC<T>,
@@ -19,7 +20,9 @@ function withController<T>(
     ...props
   }: WithControllerProps<T>) => {
     if (control) {
-      const { onChange, onBlur, ...restOfTheProps } = props
+      const { onChange, onBlur, inputRef, ...restOfTheProps } = props as typeof props & {
+        inputRef?: Ref<unknown>
+      }
       const onChangeWithFallback = onChange ?? (() => {})
       const { debouncedFunction: debouncedOnChange } = useDebounce<DebouncedFunction>(
         onChangeWithFallback,
@@ -33,7 +36,7 @@ function withController<T>(
         <Controller
           name={name}
           control={control}
-          render={({ field, fieldState }) => {
+          render={({ field: { ref: fieldRef, ...field }, fieldState }) => {
             const handleOnChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement> = (
               event,
             ) => {
@@ -51,6 +54,11 @@ function withController<T>(
               onBlur?.(event)
             }
 
+            // `ref` would reach the root (MUI TextField's <div>), which RHF can't focus on error.
+            const registerInput = (instance: unknown) => {
+              if (instance) fieldRef(toFocusTarget(instance))
+            }
+
             return (
               <Component
                 {...field}
@@ -59,6 +67,7 @@ function withController<T>(
                 onChange={handleOnChange}
                 onBlur={handleOnBlur}
                 helperText={helperText || (!!fieldState.error && fieldState.error?.message)}
+                inputRef={mergeRefs(registerInput, inputRef)}
                 {...(restOfTheProps as any)}
               />
             )

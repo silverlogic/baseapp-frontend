@@ -1,9 +1,12 @@
+import { createRef } from 'react'
+
 import { render, userEvent } from '@baseapp-frontend/test'
 
 import withController from '..'
 
 const mockFieldOnChange = jest.fn()
 const mockFieldOnBlur = jest.fn()
+const mockFieldRef = jest.fn()
 
 jest.mock('react-hook-form', () => ({
   ...jest.requireActual('react-hook-form'),
@@ -12,13 +15,19 @@ jest.mock('react-hook-form', () => ({
       field: {
         onChange: mockFieldOnChange,
         onBlur: mockFieldOnBlur,
+        ref: mockFieldRef,
       },
       fieldState: {},
     }),
 }))
 
 describe('withController', () => {
-  const TestComponent = (props: any) => <input data-testid="test-input" {...props} />
+  // Like MUI's TextField: `ref` would reach the root <div>, `inputRef` reaches the <input>.
+  const TestComponent = ({ ref, inputRef, ...props }: any) => (
+    <div data-testid="test-root" ref={ref}>
+      <input data-testid="test-input" ref={inputRef} {...props} />
+    </div>
+  )
   const WrappedComponent = withController(TestComponent)
 
   it('should render the Controller component if control prop is provided', () => {
@@ -72,5 +81,44 @@ describe('withController', () => {
 
     expect(mockOnBlur).toHaveBeenCalledTimes(1)
     expect(mockFieldOnBlur).toHaveBeenCalledTimes(1)
+  })
+
+  it("should register the element behind inputRef with RHF's field.ref, never the root", () => {
+    mockFieldRef.mockClear()
+    const { getByTestId } = render(<WrappedComponent name="test" control={{}} />)
+    const input = getByTestId('test-input')
+
+    expect(mockFieldRef).toHaveBeenCalled()
+    const target = mockFieldRef.mock.calls.at(-1)[0]
+    expect(target).not.toBe(getByTestId('test-root'))
+    target.focus()
+    expect(input).toHaveFocus()
+    // RHF's setFocus(name, { shouldSelect: true }) and native validation call these.
+    expect(() => target.select()).not.toThrow()
+    expect(() => target.setCustomValidity('')).not.toThrow()
+    expect(target.reportValidity()).toBe(true)
+  })
+
+  it('should still hand a caller inputRef the element (object and callback refs)', () => {
+    mockFieldRef.mockClear()
+    const objectRef = createRef<HTMLInputElement>()
+    const callbackRef = jest.fn()
+    const { getByTestId, rerender } = render(
+      <WrappedComponent name="test" control={{}} inputRef={objectRef} />,
+    )
+    expect(objectRef.current).toBe(getByTestId('test-input'))
+
+    rerender(<WrappedComponent name="test" control={{}} inputRef={callbackRef} />)
+    expect(callbackRef).toHaveBeenLastCalledWith(getByTestId('test-input'))
+    expect(mockFieldRef).toHaveBeenCalled()
+  })
+
+  it('should not touch the uncontrolled path: no inputRef is added', () => {
+    mockFieldRef.mockClear()
+    const objectRef = createRef<HTMLInputElement>()
+    const { getByTestId } = render(<WrappedComponent name="test" inputRef={objectRef} />)
+
+    expect(objectRef.current).toBe(getByTestId('test-input'))
+    expect(mockFieldRef).not.toHaveBeenCalled()
   })
 })

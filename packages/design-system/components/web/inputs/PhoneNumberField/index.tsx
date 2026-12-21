@@ -4,6 +4,7 @@ import { FC } from 'react'
 
 import { withController } from '@baseapp-frontend/utils'
 
+import { useForkRef } from '@mui/material'
 import { defaultCountries, usePhoneInput } from 'react-international-phone'
 import 'react-international-phone/style.css'
 
@@ -30,6 +31,7 @@ const PhoneNumberField: FC<PhoneNumberFieldProps> = ({
   selectProps,
   countryNameProps,
   countryDialCodeProps,
+  inputRef: inputRefProp,
   ...props
 }) => {
   const { inputValue, handlePhoneValueChange, inputRef, country, setCountry } = usePhoneInput({
@@ -40,13 +42,15 @@ const PhoneNumberField: FC<PhoneNumberFieldProps> = ({
       onChange?.(data.phone)
     },
   })
+  // The library moves the caret through its own ref, so `{...props}` must not replace it.
+  const handleInputRef = useForkRef(inputRef, inputRefProp)
 
   return (
     <PureTextField
       value={inputValue}
       onChange={handlePhoneValueChange}
       type="tel"
-      inputRef={inputRef}
+      inputRef={handleInputRef}
       InputProps={{
         startAdornment: (
           <InputAdornment position="start">
