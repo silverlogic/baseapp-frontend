@@ -90,8 +90,8 @@ describe('withController', () => {
 
     expect(mockFieldRef).toHaveBeenCalled()
     const target = mockFieldRef.mock.calls.at(-1)[0]
-    expect(target).not.toBe(getByTestId('test-root'))
     target.focus()
+    expect(getByTestId('test-root')).not.toHaveFocus()
     expect(input).toHaveFocus()
     // RHF's setFocus(name, { shouldSelect: true }) and native validation call these.
     expect(() => target.select()).not.toThrow()

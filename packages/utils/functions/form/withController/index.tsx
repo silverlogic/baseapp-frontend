@@ -8,6 +8,9 @@ import useDebounce from '../../../hooks/useDebounce'
 import type { DebouncedFunction, WithControllerProps } from './types'
 import { mergeRefs, toFocusTarget } from './utils'
 
+// With `control`, RHF's ref reaches the wrapped component only as `inputRef`: the component must send
+// it to its focusable element (MUI's TextField does). A wrapper that is itself the <input>, or that
+// drops `inputRef`, is skipped by RHF's focus-on-error.
 function withController<T>(
   Component: FC<T>,
   { shouldDebounce: factoryShouldDebounce = false, debounceTime = 500 } = {},

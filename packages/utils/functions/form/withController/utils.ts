@@ -1,6 +1,7 @@
 import type { Ref, RefCallback } from 'react'
 
-// Same contract as MUI's useForkRef, plus a React 19 cleanup for when React calls it directly.
+// Sends one instance to several refs. Not memoized: each call returns a new callback, so React
+// re-attaches it on every render. Returns a React 19 cleanup for when React calls it directly.
 export const mergeRefs =
   <I>(...refs: Array<Ref<I> | undefined>): RefCallback<I> =>
   (instance) => {
