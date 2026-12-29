@@ -4,6 +4,7 @@ import { getPrototypeFetch, registerPrototypeFetch } from '..'
 import { ACCESS_KEY_NAME, REFRESH_KEY_NAME } from '../../../../constants/jwt'
 import { awaitSessionRecovery } from '../../../auth/awaitSessionRecovery'
 import { getAccessToken } from '../../../token/getAccessToken'
+import { getTokens } from '../../../token/getTokens'
 import { baseAppFetch } from '../../baseAppFetch'
 
 vi.mock('js-cookie', () => ({ default: { get: vi.fn(), set: vi.fn(), remove: vi.fn() } }))
@@ -170,7 +171,9 @@ describe('prototype fetch seam', () => {
   })
 
   it('getAccessToken sends the AllAuth token refresh to the registered handler', async () => {
-    const handler = vi.fn(async () => jsonResponse({ access: 'fresh-token' }))
+    const handler = vi.fn(async () =>
+      jsonResponse({ status: 200, data: { access_token: 'fresh-token' } }),
+    )
     registerPrototypeFetch(handler)
 
     await expect(getAccessToken('refresh-token')).resolves.toBe('fresh-token')
@@ -184,5 +187,19 @@ describe('prototype fetch seam', () => {
       }),
       { baseUrl: API_BASE_URL },
     )
+  })
+
+  it('getTokens returns the access and rotated refresh token from the AllAuth refresh response', async () => {
+    registerPrototypeFetch(async () =>
+      jsonResponse({
+        status: 200,
+        data: { access_token: 'fresh-token', refresh_token: 'rotated-refresh' },
+      }),
+    )
+
+    await expect(getTokens('refresh-token')).resolves.toEqual({
+      access: 'fresh-token',
+      refresh: 'rotated-refresh',
+    })
   })
 })
