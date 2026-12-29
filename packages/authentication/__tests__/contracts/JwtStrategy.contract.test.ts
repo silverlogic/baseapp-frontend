@@ -251,6 +251,25 @@ describe('JwtStrategy — contract', () => {
       expect(mockedAuthApi.changePassword).not.toHaveBeenCalled()
       expect(result).toEqual({ sessionEnded: false })
     })
+
+    it('puts the backend field errors on the camelCase form fields', async () => {
+      mockedAuthApi.changePassword.mockRejectedValueOnce(
+        drfError({
+          current_password: ['That is not your current password.'],
+          new_password: ['This password is too short.'],
+        }),
+      )
+
+      const error = (await strategy
+        .changePassword({ currentPassword: 'old', newPassword: 'new' } as never)
+        .catch((caught: unknown) => caught)) as AuthError
+
+      expect(error.code).toBe('validation_error')
+      expect(error.fieldErrors).toEqual({
+        currentPassword: ['That is not your current password.'],
+        newPassword: ['This password is too short.'],
+      })
+    })
   })
 
   it('preAuthenticate exchanges the token through the BaseApp endpoint', async () => {

@@ -59,7 +59,7 @@ Users who signed up only through a social provider (for example Google) have no 
 
 - Backend tests (`baseapp_auth/tests/integration/test_allauth_change_password.py` and `test_users.py::TestUsersChangePassword`): allauth native endpoint (success, wrong current password, DB rule applied, session survival, token trio in `meta`), and the legacy endpoint with SimpleJWT and with an allauth JWT.
 - Frontend tests (`modules/auth-strategy/__tests__/change-password.test.ts`, the `AllauthStrategy` and `JwtStrategy` contract tests, `useChangePassword/__tests__/useChangePassword.test.tsx` and the web `PasswordCard/__tests__/PasswordCard.pw.ts`): both strategies' `changePassword`, error mapping to `AuthError`, the hook and the form (inline errors, toast, inputs kept, double submit).
-- Real-browser E2E: headless Chromium against the real dev backend (`settings.dev_docker`, app client with Bearer) and `pnpm dev` web, in allauth mode.
+- Real-browser E2E before the rebase: headless Chromium against the real dev backend (`settings.dev_docker`, app client with Bearer) and `pnpm dev` web, in allauth mode.
 
 | Flow                                                                                                                                    | Result |
 | --------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -69,7 +69,20 @@ Users who signed up only through a social provider (for example Google) have no 
 | Backend 500 (forced via `page.route`): toast, inputs kept; resubmit after removing the route succeeds                                   | pass   |
 | Session: after a change, wait past the access-token lifetime (20 s, dev-only override), navigate: still logged in, `tokens/refresh` 200 | pass   |
 
-- JWT mode: verified through backend tests and the `JwtStrategy` contract tests.
+- Real-browser E2E after the rebase onto the JWT/AllAuth strategy work: Chromium against the local backend and `next dev`, once with `NEXT_PUBLIC_AUTH_STRATEGY=jwt` and once with `allauth`. Both modes passed every row below.
+
+| Flow (both modes)                                                                                    | Result |
+| ---------------------------------------------------------------------------------------------------- | ------ |
+| Sign-out notice: shown under allauth ("signs you out on your other devices"), absent under jwt       | pass   |
+| Client validation: weak, same as current, mismatched: message shown, submit disabled, values kept    | pass   |
+| Wrong current password: inline error on Old Password, no toast, values kept                          | pass   |
+| Server password rule (min length 14): inline error on New Password, no toast, values kept            | pass   |
+| Backend 500 (forced via `page.route`): toast, values kept; retry succeeds                            | pass   |
+| Success: toast, form cleared, still signed in after reload, stored refresh token still refreshes     | pass   |
+| Old password no longer logs in, new password does                                                    | pass   |
+| allauth only: another device's refresh token is rejected after the change; this device's still works | pass   |
+
+- The no-fresh-token fallback (`sessionEnded: true`) cannot be produced by this backend, which always sends the pair; it is covered by the strategy and PasswordCard component tests.
 - Screenshots: `docs/change-password/*.png`.
 
 ## Follow-ups
@@ -90,4 +103,4 @@ Out of scope for this story, recorded as follow-ups:
 - Errors map to camelCase `AuthError.fieldErrors` (allauth `param` and DRF dicts) with `detail`/`non_field_errors` as the message.
 - The expired-password flow is unchanged (`/v1/change-expired-password`); mobile is untouched apart from the shared package schema.
 - JWT mode is unchanged: `JwtStrategy.changePassword` keeps master's endpoint and keeps the user logged in.
-- Verified with backend and frontend tests plus a headless-browser E2E in allauth mode; JWT mode via backend tests and the `JwtStrategy` contract tests.
+- Verified with backend and frontend tests plus a real-browser E2E in both modes.
