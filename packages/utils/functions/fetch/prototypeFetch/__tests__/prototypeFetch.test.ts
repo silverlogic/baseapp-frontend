@@ -171,6 +171,7 @@ describe('prototype fetch seam', () => {
   })
 
   it('getAccessToken sends the AllAuth token refresh to the registered handler', async () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_STRATEGY', 'allauth')
     const handler = vi.fn(async () =>
       jsonResponse({ status: 200, data: { access_token: 'fresh-token' } }),
     )
