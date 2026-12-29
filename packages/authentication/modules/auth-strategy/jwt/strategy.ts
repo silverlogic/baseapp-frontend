@@ -15,7 +15,7 @@ import {
 import { BaseAuthStrategy } from '../base/base-auth-strategy'
 import type { AuthError, AuthResult, ChangePasswordResult, SessionMaterial } from '../types'
 import { JWT_STRATEGY_ID } from './constants'
-import { profileFromUser, userFromAccessToken } from './utils'
+import { authResultFromTokens } from './utils'
 
 type DrfErrorBody = Record<string, unknown>
 
@@ -68,19 +68,7 @@ export class JwtStrategy extends BaseAuthStrategy {
         }
       }
 
-      const user = userFromAccessToken(response.access)
-      return {
-        kind: 'success',
-        user,
-        session: {
-          accessToken: response.access,
-          refreshToken: response.refresh,
-          sessionToken: null,
-          user,
-        },
-        profile: profileFromUser(user),
-        rawResponse: response,
-      }
+      return authResultFromTokens(response, response)
     } catch (error) {
       return this.throwAuthError(error)
     }

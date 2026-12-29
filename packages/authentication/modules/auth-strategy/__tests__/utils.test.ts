@@ -36,13 +36,13 @@ describe('getActiveStrategyId', () => {
   it('falls back to the default strategy when neither is set', () => {
     getExpoConstantMock.mockReturnValue(undefined)
 
-    expect(getActiveStrategyId()).toBe('allauth')
+    expect(getActiveStrategyId()).toBe('jwt')
   })
 
   it('falls back to the default strategy when both are empty', () => {
     process.env.NEXT_PUBLIC_AUTH_STRATEGY = ''
     getExpoConstantMock.mockReturnValue('')
 
-    expect(getActiveStrategyId()).toBe('allauth')
+    expect(getActiveStrategyId()).toBe('jwt')
   })
 })

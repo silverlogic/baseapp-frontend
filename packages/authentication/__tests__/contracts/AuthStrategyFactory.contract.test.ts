@@ -62,11 +62,18 @@ describe('getActiveAuthModule — contract', () => {
     expect(activeModule.strategy.id).toBe('allauth')
   })
 
-  it('falls back to the default strategy when the env value is empty', () => {
+  it('falls back to the default strategy, jwt, when the env value is empty', () => {
     process.env.NEXT_PUBLIC_AUTH_STRATEGY = ''
 
     const activeModule = getActiveAuthModule()
 
-    expect(activeModule.strategy.id).toBe('allauth')
+    expect(activeModule.strategy.id).toBe('jwt')
+  })
+
+  it('composes the jwt strategy with its own session module', () => {
+    const activeModule = getActiveAuthModule('jwt')
+
+    expect(activeModule.strategy.id).toBe('jwt')
+    expect(typeof activeModule.session.evaluate).toBe('function')
   })
 })

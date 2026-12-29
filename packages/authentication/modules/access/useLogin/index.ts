@@ -12,16 +12,13 @@ import MfaApi from '../../../services/mfa'
 import type { LoginJWTResponse, LoginMfaRequest, LoginResponse } from '../../../types/auth'
 import type { MfaRequest } from '../../../types/mfa'
 import { getActiveAuthModule } from '../../auth-strategy/factory'
+import { authResultFromTokens } from '../../auth-strategy/jwt/utils'
 import type { AuthError, AuthResult } from '../../auth-strategy/types'
 import { CODE_VALIDATION_INITIAL_VALUES, CODE_VALIDATION_SCHEMA } from '../../mfa/constants'
 import { useCurrentProfile } from '../../profile'
 import { setProfileExpoStorage } from '../../profile/utils'
 import { DEFAULT_INITIAL_VALUES, DEFAULT_VALIDATION_SCHEMA } from './constants'
-import {
-  resolveProfileFromAuthResult,
-  writeMfaSession,
-  writeSessionFromAuthResult,
-} from './login-success-handler'
+import { resolveProfileFromAuthResult, writeSessionFromAuthResult } from './login-success-handler'
 import type { ApiClass, LoginParams, UseLoginOptions } from './types'
 
 const useLogin = <TApiClass extends ApiClass>({
@@ -95,7 +92,9 @@ const useLogin = <TApiClass extends ApiClass>({
       const isTokenResponse = (data: LoginResponse): data is LoginJWTResponse =>
         'access' in data && 'refresh' in data
       if (isTokenResponse(response)) {
-        await writeMfaSession(response)
+        // The code step answers with the same token pair as a login, so log in the same way:
+        // session, user and current profile, as master did.
+        await handleLoginSuccess(authResultFromTokens(response, response))
       }
       mfaOptions?.onSuccess?.(response, variables, context)
     },

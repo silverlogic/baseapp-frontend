@@ -1,3 +1,4 @@
 export { JWT_STRATEGY_ID } from './constants'
+export { createJwtSession } from './session'
 export { JwtStrategy, createJwtStrategy } from './strategy'
-export { profileFromUser, userFromAccessToken } from './utils'
+export { authResultFromTokens, profileFromUser, userFromAccessToken } from './utils'
