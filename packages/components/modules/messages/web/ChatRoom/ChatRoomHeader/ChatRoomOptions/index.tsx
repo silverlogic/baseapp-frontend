@@ -3,6 +3,7 @@ import { FC } from 'react'
 import { MenuItem, MenuList, Typography } from '@mui/material'
 import { FormattedMessage } from 'react-intl'
 
+import { ReportButtonWithDialog } from '../../../../../reports/web'
 import { SHARED_MESSAGES } from '../../../__shared__/constants'
 import { ChatRoomOptionsProps } from './types'
 
@@ -14,6 +15,10 @@ const ChatRoomOptions: FC<ChatRoomOptionsProps> = ({
   onDetailsClicked,
   onLeaveClicked,
   onContactDetailsClicked,
+  roomId,
+  canReport = false,
+  isReported = false,
+  onReportClosed = () => {},
 }) => (
   <MenuList>
     <MenuItem onClick={onArchiveClicked} disabled={isArchiveMutationInFlight}>
@@ -45,6 +50,16 @@ const ChatRoomOptions: FC<ChatRoomOptionsProps> = ({
           <FormattedMessage {...SHARED_MESSAGES.contactDetails} />
         </Typography>
       </MenuItem>
+    )}
+    {canReport && roomId && (
+      <ReportButtonWithDialog
+        targetId={roomId}
+        isReported={isReported}
+        handleClose={onReportClosed}
+        label={
+          <FormattedMessage id="messages.chatRoom.options.report" defaultMessage="Report chat" />
+        }
+      />
     )}
   </MenuList>
 )

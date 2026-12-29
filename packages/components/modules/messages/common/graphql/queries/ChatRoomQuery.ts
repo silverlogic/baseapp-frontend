@@ -10,6 +10,7 @@ export const ChatRoomQuery = graphql`
       ...MessagesListFragment
       ...ChatRoomFragment
       ...SingleChatDetailsFragment
+      ...ChatRoomReportFragment
     }
   }
 `

@@ -13,10 +13,17 @@ import { useFragment, useLazyLoadQuery, useRefetchableFragment } from 'react-rel
 import { ChatRoomFragment$key } from '../../../../../__generated__/ChatRoomFragment.graphql'
 import { ChatRoomFragmentRefetchQuery } from '../../../../../__generated__/ChatRoomFragmentRefetchQuery.graphql'
 import { ChatRoomQuery as ChatRoomQueryType } from '../../../../../__generated__/ChatRoomQuery.graphql'
+import { ChatRoomReportFragment$key } from '../../../../../__generated__/ChatRoomReportFragment.graphql'
 import { RoomTitleFragment$key } from '../../../../../__generated__/RoomTitleFragment.graphql'
 import { TitleFragment$key } from '../../../../../__generated__/TitleFragment.graphql'
 import { getProfilePath } from '../../../../__shared__/common'
-import { ChatRoomQuery, TitleFragment, useArchiveChatRoomMutation } from '../../../common'
+import { ReportDrawer } from '../../../../reports/native'
+import {
+  ChatRoomQuery,
+  ChatRoomReportFragment,
+  TitleFragment,
+  useArchiveChatRoomMutation,
+} from '../../../common'
 import { ChatRoomFragment } from '../../../common/graphql/fragments/ChatRoom'
 import { RoomTitleFragment } from '../../../common/graphql/fragments/RoomTitle'
 import { LeaveGroupDialog } from '../../__shared__/LeaveGroupDialog'
@@ -29,6 +36,7 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
   const router = useRouter()
   const [visible, setVisible] = useState(false)
   const [openConfirmLeaveGroupDialog, setOpenConfirmLeaveGroupDialog] = useState(false)
+  const [isReporting, setIsReporting] = useState(false)
   const [commit, isMutationInFlight] = useArchiveChatRoomMutation()
   const { currentProfile } = useCurrentProfile()
   const { sendToast } = useNotification()
@@ -66,6 +74,10 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
   }, [data, router, sendToast, intl])
   const roomHeader = useFragment(TitleFragment, data as TitleFragment$key)
   const roomTitle = useFragment<RoomTitleFragment$key>(RoomTitleFragment, roomHeader)
+  const report = useFragment<ChatRoomReportFragment$key>(
+    ChatRoomReportFragment,
+    chatRoomRef.chatRoom,
+  )
   const isSoleAdmin = roomTitle?.isSoleAdmin
   const participantsCount = roomTitle?.participantsCount
 
@@ -138,6 +150,14 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
         handleChatDetails={handleChatDetails}
         handleGoToProfile={handleGoToProfile}
         handleDeleteChat={handleDeleteChat}
+        handleReport={report?.canReport ? () => setIsReporting(true) : undefined}
+        isReported={!!report?.myReport}
+      />
+      {/* Kept mounted; its content mounts only while reporting. */}
+      <ReportDrawer
+        targetId={report?.id}
+        visible={isReporting}
+        onClose={() => setIsReporting(false)}
       />
     </>
   )

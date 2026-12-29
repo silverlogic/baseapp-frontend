@@ -51,6 +51,7 @@ const ChatRoom: FC<ChatRoomProps> = ({
         isArchived={!!chatRoom.isArchived}
         participantsCount={chatRoom.participantsCount}
         roomTitleRef={chatRoom}
+        roomReportRef={chatRoom}
         onDisplayGroupDetailsClicked={onDisplayGroupDetailsClicked}
         onDisplayProfileSummaryClicked={onDisplayProfileSummaryClicked}
         roomId={roomId}
