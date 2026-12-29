@@ -547,6 +547,52 @@ describe('baseAppFetch', () => {
       expect(result).toEqual({ data: 'success' })
     })
 
+    it('retries each request once, with the new token, after concurrent 401s', async () => {
+      let accessToken = 'old-token'
+      let finishRecovery: () => void = () => {}
+      const recovery = new Promise<'refreshed'>((resolve) => {
+        finishRecovery = () => {
+          accessToken = 'new-refreshed-token'
+          resolve('refreshed')
+        }
+      })
+      const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
+      awaitSessionRecoveryMock.mockReturnValue(recovery)
+
+      const getTokenMock = getToken as Mock
+      getTokenMock.mockImplementation((key: string) => {
+        if (key === 'Authorization') return accessToken
+        if (key === 'Refresh') return 'old-refresh-token'
+        return null
+      })
+      ;(dynamicGetToken as Mock).mockImplementation((key: string) => getTokenMock(key))
+
+      const callsByPath: Record<string, number> = {}
+      const fetchMock = globalThis.fetch as Mock
+      fetchMock.mockImplementation(async (url: string) => {
+        const path = new URL(url, 'http://localhost').pathname
+        callsByPath[path] = (callsByPath[path] ?? 0) + 1
+        if (callsByPath[path] === 1) {
+          // The second request's 401 arrives while the first one is still recovering.
+          if (Object.keys(callsByPath).length === 2) setTimeout(finishRecovery, 0)
+          return UNAUTHORIZED_RESPONSE
+        }
+        return { ...SUCCESS_RESPONSE, json: vi.fn().mockResolvedValue({ path }) }
+      })
+
+      const results = await Promise.all([baseAppFetch('/a', {}), baseAppFetch('/b', {})])
+
+      expect(results).toEqual([{ path: '/a' }, { path: '/b' }])
+      expect(fetchMock).toHaveBeenCalledTimes(4)
+      expect(callsByPath).toEqual({ '/a': 2, '/b': 2 })
+      const retryHeaders = fetchMock.mock.calls
+        .slice(2)
+        .map(([, init]) => (init as RequestInit).headers as Record<string, string>)
+      retryHeaders.forEach((headers) => {
+        expect(headers.Authorization).toBe('Bearer new-refreshed-token')
+      })
+    })
+
     it('should reject when refresh resolves as cleared', async () => {
       const awaitSessionRecoveryMock = awaitSessionRecovery as Mock
       awaitSessionRecoveryMock.mockResolvedValue('cleared')
