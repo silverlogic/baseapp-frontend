@@ -16,6 +16,7 @@ import type {
   ChangePasswordResult,
   SessionMaterial,
 } from '../types'
+import { mapDrfErrorsToFields, parseErrorPayload } from './drf-errors'
 
 export abstract class BaseAuthStrategy implements AuthStrategy {
   abstract readonly id: AuthStrategyId
@@ -27,6 +28,20 @@ export abstract class BaseAuthStrategy implements AuthStrategy {
   abstract recoverPassword(input: ForgotPasswordRequest): Promise<void>
   abstract resetPassword(input: ResetPasswordRequest): Promise<void>
   abstract changePassword(input: ChangePasswordRequest): Promise<ChangePasswordResult>
+
+  // DRF validation bodies (`{ field: [msg] }`, `detail`) from the BaseApp endpoints, mapped to
+  // canonical errors with camelCase field names.
+  // eslint-disable-next-line class-methods-use-this
+  protected toDrfAuthError(error: unknown): AuthError | null {
+    const drf = mapDrfErrorsToFields(parseErrorPayload(error))
+    if (!drf) return null
+    return {
+      code: 'validation_error',
+      message: drf.message ?? Object.values(drf.fieldErrors)[0]?.[0] ?? 'Unknown error',
+      fieldErrors: drf.fieldErrors,
+      cause: error,
+    }
+  }
 
   protected abstract toCanonicalAuthError(error: unknown): AuthError
 

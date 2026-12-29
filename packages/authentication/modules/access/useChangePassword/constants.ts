@@ -19,6 +19,10 @@ const createValidationSchema = (messages: ZodMessages) =>
       }),
       confirmNewPassword: z.string().nonempty(messages.required),
     })
+    .refine(({ currentPassword, newPassword }) => newPassword !== currentPassword, {
+      message: messages.passwordSameAsCurrent,
+      path: ['newPassword'],
+    })
     .refine(({ confirmNewPassword, newPassword }) => newPassword === confirmNewPassword, {
       message: messages.passwordDoNotMatch,
       path: ['confirmNewPassword'],

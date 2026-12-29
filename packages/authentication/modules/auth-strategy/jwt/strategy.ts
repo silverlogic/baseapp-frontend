@@ -148,6 +148,13 @@ export class JwtStrategy extends BaseAuthStrategy {
       // Master kept the user logged in after a password change.
       return { sessionEnded: false }
     } catch (error) {
+      // The form names its fields in camelCase; the endpoint answers in snake_case
+      // (`current_password`). Master's card read them through an axios client that camelized them.
+      // A body with only `detail` keeps the strategy's usual mapping.
+      const drfError = this.toDrfAuthError(error)
+      if (drfError && Object.keys(drfError.fieldErrors ?? {}).length > 0) {
+        throw Object.assign(new Error(drfError.message), drfError)
+      }
       return this.throwAuthError(error)
     }
   }
