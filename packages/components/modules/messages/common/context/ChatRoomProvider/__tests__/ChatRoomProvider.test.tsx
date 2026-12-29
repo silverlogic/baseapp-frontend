@@ -20,11 +20,12 @@ const setup = (initialProps: ChatRoomProviderProps = {}) => {
       <Consumer />
     </ChatRoomProvider>
   )
-  const { rerender } = render(getUI(initialProps))
+  const { rerender, unmount } = render(getUI(initialProps))
 
   return {
     getChatRoom: () => chatRoom,
     setProps: (props: ChatRoomProviderProps) => rerender(getUI(props)),
+    unmount,
   }
 }
 
@@ -151,6 +152,40 @@ describe('ChatRoomProvider', () => {
 
     expect(firstOnRoomChange).not.toHaveBeenCalled()
     expect(lastOnRoomChange).toHaveBeenCalledWith('room-1')
+  })
+
+  it('does not call onRoomChange after unmount', () => {
+    const onRoomChange = vi.fn()
+    const { getChatRoom, unmount } = setup({ roomId: 'room-1', onRoomChange })
+    const { setChatRoom, resetChatRoom } = getChatRoom()
+    unmount()
+
+    // a chat creation can finish after the user left the page: Relay still calls onCompleted
+    setChatRoom({ id: 'room-2' })
+    resetChatRoom()
+
+    expect(onRoomChange).not.toHaveBeenCalled()
+  })
+
+  it('calls onRoomChange under StrictMode, which runs effects twice', () => {
+    const onRoomChange = vi.fn()
+    let chatRoom: UseChatRoom | undefined
+    const Consumer: FC = () => {
+      chatRoom = useChatRoom()
+      return null
+    }
+    render(
+      <StrictMode>
+        <ChatRoomProvider onRoomChange={onRoomChange}>
+          <Consumer />
+        </ChatRoomProvider>
+      </StrictMode>,
+    )
+
+    act(() => chatRoom?.setChatRoom({ id: 'room-1' }))
+
+    expect(onRoomChange).toHaveBeenCalledTimes(1)
+    expect(onRoomChange).toHaveBeenCalledWith('room-1')
   })
 
   it('keeps its own room when used without props', () => {

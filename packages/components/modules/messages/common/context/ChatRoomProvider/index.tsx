@@ -16,6 +16,7 @@ export const ChatRoomContext = createContext<StoreApi<UseChatRoom> | null>(null)
  * `onRoomChange`: the provider follows `roomId` when it changes, and calls `onRoomChange` when
  * `setChatRoom` or `resetChatRoom` changes the room. A `roomId` that only catches up with the
  * room already selected changes nothing, so state set together with the room is kept.
+ * `onRoomChange` is not called once the provider has unmounted.
  */
 const ChatRoomProvider: FC<PropsWithChildren<ChatRoomProviderProps>> = ({
   children,
@@ -25,6 +26,17 @@ const ChatRoomProvider: FC<PropsWithChildren<ChatRoomProviderProps>> = ({
   const onRoomChangeRef = useRef(onRoomChange)
   onRoomChangeRef.current = onRoomChange
 
+  // the store outlives the provider: a chat creation that finishes after the user left the page
+  // still calls setChatRoom, and must not bring them back. Starts true because the effects of
+  // the children, which can select a room, run before the one below.
+  const isMountedRef = useRef(true)
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
   const storeRef = useRef<StoreApi<UseChatRoom> | undefined>(undefined)
   if (!storeRef.current) {
     storeRef.current = create<UseChatRoom>((set, get) => {
@@ -32,7 +44,7 @@ const ChatRoomProvider: FC<PropsWithChildren<ChatRoomProviderProps>> = ({
         const previousId = get().id
         set(state)
         const { id } = get()
-        if (id !== previousId) onRoomChangeRef.current?.(id)
+        if (id !== previousId && isMountedRef.current) onRoomChangeRef.current?.(id)
       }
 
       return {
