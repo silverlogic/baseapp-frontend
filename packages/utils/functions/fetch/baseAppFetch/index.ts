@@ -9,6 +9,7 @@ import { resolveApiUrl } from '../../api/resolveApiUrl'
 import { awaitSessionRecovery } from '../../auth/awaitSessionRecovery'
 import { getExpoConstant } from '../../expo'
 import { buildQueryString, parseString } from '../../string'
+import { getPrototypeFetch } from '../prototypeFetch'
 import { BaseAppFetch, RequestOptions } from './types'
 
 async function resolveCurrentProfile(isServer: boolean): Promise<string | null | undefined> {
@@ -246,9 +247,12 @@ export const baseAppFetch: BaseAppFetch = async (
 ) => {
   const EXPO_PUBLIC_API_BASE_URL = getExpoConstant('EXPO_PUBLIC_API_BASE_URL')
   const isServer = typeof globalThis.window === typeof undefined
-  const { url: apiBaseUrl, headers: forwardedHeaders } = await resolveApiUrl(
-    baseUrl ?? EXPO_PUBLIC_API_BASE_URL,
-  )
+
+  // A registered prototype handler answers locally, so there is no API address to resolve.
+  const prototypeFetch = getPrototypeFetch()
+  const { url: apiBaseUrl, headers: forwardedHeaders } = prototypeFetch
+    ? { url: '', headers: {} }
+    : await resolveApiUrl(baseUrl ?? EXPO_PUBLIC_API_BASE_URL)
   const url = `${apiBaseUrl}${path}`
   const isAuthTokenRequired = !servicesWithoutToken.some((regex) => regex.test(path || ''))
 
@@ -284,7 +288,11 @@ export const baseAppFetch: BaseAppFetch = async (
     })
 
     // had to override the fetchOptions type because of the GraphQLBody type
-    const response = await fetch(fetchUrl, fetchOptions as RequestInit)
+    const response = prototypeFetch
+      ? await prototypeFetch(fetchUrl, fetchOptions as RequestInit, {
+          baseUrl: baseUrl ?? EXPO_PUBLIC_API_BASE_URL,
+        })
+      : await fetch(fetchUrl, fetchOptions as RequestInit)
 
     const retry = await shouldRetryRequest({
       response,

@@ -7,7 +7,7 @@ import { Meta } from '@storybook/addon-docs'
 ## CommentItem
 
 - **Purpose**: A component that renders an individual comment with user information, content, reactions, and reply functionality. It handles both top-level comments and nested replies.
-- **Expected Behavior**: Displays comment content with the author's avatar and name, allows editing and deleting (if permitted), supports reactions and replies, and can expand/collapse nested replies.
+- **Expected Behavior**: Displays comment content with the author's avatar and name, allows editing and deleting (if permitted), supports reactions and replies, and can expand/collapse nested replies. Other users' comments offer "Report Comment" (when the backend grants `hasPerm(perm: "report")`, never on a comment posted as the current profile), which opens `ReportDialog` from `@baseapp-frontend/components/reports/web`.
 
 ## Use Cases
 

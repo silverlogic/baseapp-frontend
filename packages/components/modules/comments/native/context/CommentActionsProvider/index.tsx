@@ -3,6 +3,7 @@ import { FC, createContext, useCallback, useContext, useMemo, useRef, useState }
 import { BottomSheetModal } from '@gorhom/bottom-sheet'
 
 import { CommentItem_comment$data } from '../../../../../__generated__/CommentItem_comment.graphql'
+import { ReportDrawer } from '../../../../reports/native'
 import {
   CommentAction,
   toCommentEditTarget,
@@ -26,16 +27,17 @@ export const useCommentActionsContext = (): CommentActionsContextValue => {
 }
 
 /**
- * Hosts the long-press action sheet and the delete dialog for the whole thread, so comment
- * items just call `openCommentActions(comment)` instead of prop-drilling handlers. The
- * actions themselves come from the shared `useCommentActions` descriptors; this provider
- * only decides native presentation and selection state.
+ * Hosts the long-press action sheet, the report drawer and the delete dialog for the whole
+ * thread, so comment items just call `openCommentActions(comment)` instead of prop-drilling
+ * handlers. The actions themselves come from the shared `useCommentActions` descriptors; this
+ * provider only decides native presentation and selection state.
  */
 const CommentActionsProvider: FC<CommentActionsProviderProps> = ({ children, onPinToggled }) => {
   const [selectedComment, setSelectedComment] = useState<CommentItem_comment$data | undefined>(
     undefined,
   )
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isReporting, setIsReporting] = useState(false)
   const bottomDrawerRef = useRef<BottomSheetModal | undefined>(undefined)
   const { inReplyToId, editingComment, resetCommentReply, resetCommentEdit, setCommentEdit } =
     useCommentReply()
@@ -61,6 +63,7 @@ const CommentActionsProvider: FC<CommentActionsProviderProps> = ({ children, onP
         setCommentEdit({ ...toCommentEditTarget(selectedComment), filesTarget: selectedComment })
       }
     },
+    onReport: () => setIsReporting(true),
     onDelete: () => setIsDeleting(true),
     onPinToggled,
     enableShare: true,
@@ -79,6 +82,11 @@ const CommentActionsProvider: FC<CommentActionsProviderProps> = ({ children, onP
 
   const closeDeleteDialog = useCallback(() => {
     setIsDeleting(false)
+    setSelectedComment(undefined)
+  }, [])
+
+  const closeReportDrawer = useCallback(() => {
+    setIsReporting(false)
     setSelectedComment(undefined)
   }, [])
 
@@ -102,6 +110,12 @@ const CommentActionsProvider: FC<CommentActionsProviderProps> = ({ children, onP
         actions={actions}
         bottomDrawerRef={bottomDrawerRef}
         onActionPress={handleActionPress}
+      />
+      {/* Always mounted too, for the same reason; its content mounts only while reporting. */}
+      <ReportDrawer
+        targetId={selectedComment?.id}
+        visible={isReporting}
+        onClose={closeReportDrawer}
       />
       {selectedComment?.id && (
         <CommentDeleteDialog

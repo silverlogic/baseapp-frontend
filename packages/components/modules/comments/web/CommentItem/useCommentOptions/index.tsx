@@ -1,6 +1,7 @@
 import { ReactNode } from 'react'
 
 import {
+  FlagIcon,
   LinkIcon,
   PenEditIcon,
   PinIcon,
@@ -17,14 +18,16 @@ import { UseCommentOptionsParams } from './types'
 const useCommentOptions = ({
   comment,
   onEdit,
+  onReport,
   enableShare = true,
 }: UseCommentOptionsParams): OverlayAction[] => {
-  const actions = useCommentActions({ comment, onEdit, enableShare })
+  const actions = useCommentActions({ comment, onEdit, onReport, enableShare })
 
   const iconByActionId: Partial<Record<CommentActionId, ReactNode>> = {
     share: <LinkIcon />,
     pin: <PinIcon sx={{ color: comment?.isPinned ? 'info.main' : 'action.active' }} />,
     edit: <PenEditIcon />,
+    report: <FlagIcon sx={{ fontSize: 18, color: 'action.active' }} />,
   }
 
   return actions.map((action) => ({

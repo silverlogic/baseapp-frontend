@@ -1,5 +1,92 @@
 # @baseapp-frontend/components
 
+## 8.1.0
+
+### Minor Changes
+
+- 45d34b3: Show the "Leave without choosing an admin?" dialog based on the server's `ChatRoom.isSoleAdmin` everywhere a group can be left, instead of counting admins among the participants loaded so far (only the first page of members). `useLeaveGroup` and both `LeaveGroupDialog`s accept `participantsCount`, so a sole admin who is also the last participant gets the regular leave copy. `ChatRoomToggleAdminMutation` and `UpdateChatRoomMutation` now refetch `isSoleAdmin`, keeping the flag current after promoting, demoting or removing members. `useCheckIsAdmin`'s `isSoleAdmin` is no longer used by these components and is slated for removal, since it only counts the members loaded so far; read `isSoleAdmin` from the room instead. Requires the backend's `ChatRoomToggleAdminPayload.room` field.
+
+## 8.0.0
+
+### Minor Changes
+
+- Native public profile (BA-3069): `ProfileComponent` now renders another user's profile with
+  Follow / Following, Message and a More sheet (Share, Block / Unblock, Report), the designed Block
+  drawer and Unblock dialog, and a working Share on the own profile. "Report profile" and "Block and
+  report" open the shared `reports/native` `ReportDrawer`.
+
+  - **`@baseapp-frontend/components/profiles/common`**: `useBlockToggleMutation` (toasts "blocked" /
+    "unblocked", skips the toast when the payload has no result) and `buildProfileShareUrl`.
+  - **`@baseapp-frontend/components/messages/common`**: `useStartChatWithProfile`, the create-or-open
+    1:1 room logic shared by the profile's Message button and `CreateRoomListItem`; it disposes the
+    in-flight mutation on unmount.
+  - **`@baseapp-frontend/components/profiles/native`**: `ProfileActions`, `FollowToggleButton`,
+    `MessageButton`, `MoreButton`, `ProfileMoreDrawer`, `BlockDrawer` and `UnblockDialog` under
+    `ProfileComponent`; `shareProfile` uses the native share sheet with
+    `EXPO_PUBLIC_APP_BASE_URL` (web app origin) as the link base, so apps need that variable.
+  - New strings `profiles.blockDrawer.*` and `profiles.profile.*` (en, es, pt).
+
+- 65b9edc: Comments can be reported on native: long-pressing another user's comment shows a **Report Comment**
+  action in the action sheet, which opens the report flow for that comment (type → sub-type →
+  optional description → confirmation). It follows the web rule: shown only when the backend grants
+  `hasPerm(perm: "report")` and never on a comment posted as the current profile.
+
+  **`@baseapp-frontend/components`**
+
+  - **`@baseapp-frontend/components/reports/native`** (new): `ReportDrawer`, a controlled bottom
+    drawer (`targetId`, `visible`, `onClose`) for any node implementing `ReportsInterface`, so other
+    native modules can reuse it. The description is optional and there is no summary step. A failed
+    load of the report types shows an error in the drawer instead of crashing the screen.
+  - **`@baseapp-frontend/components/reports/common`**: new headless `useReportFlow` hook (report
+    types sorted with "Other" last, step and selections, submission) used by both the web
+    `ReportDialog` and the native `ReportDrawer`; `ReportStep` type; `REPORT_MESSAGES` gains the text
+    step, submit, confirmation and `loadError` messages. The web dialog's behavior is unchanged; its
+    `SelectReportTypeStep` now takes `onSelectReportType` / `onSelectReportSubType`.
+  - Native `CommentActionsProvider` passes `onReport` and hosts the `ReportDrawer`;
+    `CommentActionSheet` renders the report action with a flag icon and is now as tall as its
+    actions (it was fixed at 30% of the screen, which cut the fifth action off).
+  - New string `reports.loadError` (en, es, pt).
+
+  **`@baseapp-frontend/design-system`**
+
+  - Native `FlagIcon`.
+  - Native `BottomDrawer` accepts `stackBehavior` (what presenting it does to a drawer that is
+    already open) and `onDismiss` (fires once the drawer has closed). Dismiss a drawer only after it
+    has reported an open index: a `dismiss()` before it has mounted is lost, and `ReportDrawer`
+    holds such a request until the drawer opens.
+
+- 65b9edc: Comments can be reported on web: another user's comment gets a **Report Comment** action that opens
+  the report flow (type → sub-type → description → summary → confirmation) for that comment. It shows
+  only when the backend grants `hasPerm(perm: "report")` (baseapp-backend `comments.report_comment`,
+  false on the user's own comments) and never on a comment posted as the current profile. Needs the
+  backend where `Comment` implements `ReportsInterface`.
+
+  The profile report flow moved out of `profiles` into a new shared **`reports`** module, so profiles,
+  comments and chats use one implementation:
+
+  - **`@baseapp-frontend/components/reports/common`**: `ReportCreateMutationQuery` /
+    `useReportCreateMutation`, `ReportTypeListQuery`, `REPORT_STEPS`, `REPORT_MESSAGES` and the
+    report-type types. `ReportCreateMutation` now selects `target { reportsCount myReport }`, so the
+    reported node updates in the store without a refetch, and `errors`, which are now toasted.
+  - **`@baseapp-frontend/components/reports/web`**: `ReportDialog` (controlled `open` / `onClose`,
+    dialog or bottom drawer) and `ReportButtonWithDialog` (a menu item, now with an optional `label`).
+  - A report with a sub-type is now created with the sub-type the user picked (for example Fake →
+    Scam). It used to be created with the parent type even though the summary showed the sub-type.
+    This applies to profile reports too, and the target's `reportsCount` now counts it under the
+    sub-type's key.
+  - `useCommentActions` emits a `report` action when given `onReport`; web `useCommentOptions` and
+    `CommentItem` pass it. Native doesn't yet, so its action sheet is unchanged.
+
+  The report strings moved from `profiles.report.*` to `reports.*` (`profiles.report.menuItem` stays),
+  and `profiles.report.alreadyReported` became `reports.alreadyReported` ("You have already reported
+  this."). Projects that override those ids in their own catalogs need to rename them.
+
+### Patch Changes
+
+- Updated dependencies [65b9edc]
+- Updated dependencies
+  - @baseapp-frontend/design-system@5.1.0
+
 ## 7.0.2
 
 ### Patch Changes

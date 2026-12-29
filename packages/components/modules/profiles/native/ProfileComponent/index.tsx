@@ -1,17 +1,17 @@
 import React from 'react'
 
-import { Button } from '@baseapp-frontend/design-system/components/native/buttons'
-import { EditIcon, ShareIcon } from '@baseapp-frontend/design-system/components/native/icons'
+import { useCurrentProfile } from '@baseapp-frontend/authentication'
 import { Text } from '@baseapp-frontend/design-system/components/native/typographies'
 import { ScrollView, View } from '@baseapp-frontend/design-system/components/native/views'
 import { useTheme } from '@baseapp-frontend/design-system/providers/native'
 
-import { useRouter } from 'expo-router'
 import { FormattedMessage } from 'react-intl'
 import { Image } from 'react-native'
 import { useFragment } from 'react-relay'
 
 import { ProfileComponentFragment } from '../../common'
+import ProfileActions from './ProfileActions'
+import { PROFILE_TEST_IDS } from './constants'
 import { createStyles } from './styles'
 import { ProfileComponentProps } from './types'
 
@@ -19,13 +19,16 @@ const ProfileComponent = ({ profile: profileRef }: ProfileComponentProps) => {
   const theme = useTheme()
   const styles = createStyles(theme)
   const profile = useFragment(ProfileComponentFragment, profileRef)
-  const router = useRouter()
+  const { currentProfile } = useCurrentProfile()
+
+  const isOwnProfile = Boolean(profile?.id) && currentProfile?.id === profile?.id
 
   return (
     <ScrollView
       avoidKeyboard={false}
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
+      testID={PROFILE_TEST_IDS.screen}
     >
       <View style={styles.headerContainer}>
         <Image
@@ -66,31 +69,17 @@ const ProfileComponent = ({ profile: profileRef }: ProfileComponentProps) => {
           {profile?.biography}
         </Text>
 
-        <View style={styles.buttonContainer}>
-          <Button
-            size="medium"
-            mode="soft"
-            color="inherit"
-            icon={EditIcon}
-            style={styles.button}
-            contentStyle={styles.buttonContent}
-            onPress={() => {
-              router.push('/profile-settings')
-            }}
-          >
-            <FormattedMessage id="profiles.profile.editProfile" defaultMessage="Edit Profile" />
-          </Button>
-          <Button
-            size="medium"
-            mode="soft"
-            color="inherit"
-            icon={ShareIcon}
-            style={styles.button}
-            contentStyle={styles.buttonContent}
-          >
-            <FormattedMessage id="profiles.profile.shareProfile" defaultMessage="Share profile" />
-          </Button>
-        </View>
+        {profile?.id && (
+          <ProfileActions
+            profileId={profile.id}
+            name={profile.name}
+            image={profile.image}
+            path={profile.urlPath?.path}
+            isOwnProfile={isOwnProfile}
+            isFollowedByMe={profile.isFollowedByMe}
+            isBlockedByMe={profile.isBlockedByMe}
+          />
+        )}
       </View>
     </ScrollView>
   )
