@@ -75,12 +75,19 @@ export class JwtStrategy extends BaseAuthStrategy {
   }
 
   async signUp(input: RegisterRequest): Promise<AuthResult> {
+    let response: unknown
     try {
-      // Master's sign-up does not log the user in: they verify their email, then log in.
-      const response = await AuthApi.register(input)
-      return { kind: 'success', rawResponse: response }
+      response = await AuthApi.register(input)
     } catch (error) {
       return this.throwAuthError(error)
+    }
+    // As on master, where both apps called login right after registering: the new account is
+    // logged in with the credentials it was created with. If that login fails, the account
+    // still exists, so sign-up succeeds without a session and the apps send the user to /login.
+    try {
+      return await this.login({ email: input.email, password: input.password })
+    } catch {
+      return { kind: 'success', rawResponse: response }
     }
   }
 

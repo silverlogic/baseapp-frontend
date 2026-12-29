@@ -133,15 +133,51 @@ describe('JwtStrategy — contract', () => {
     })
   })
 
-  it('signUp registers and returns success with no session, as master did', async () => {
+  describe('signUp', () => {
     const input = { email: 'a@b.c', password: 'pw', firstName: 'A', lastName: 'B' }
-    mockedAuthApi.register.mockResolvedValue(undefined)
 
-    const result = await strategy.signUp(input as never)
+    it('registers, then logs in with the same credentials, as master did', async () => {
+      mockedAuthApi.register.mockResolvedValue(undefined)
+      mockedAuthApi.login.mockResolvedValue({ access: accessToken, refresh: 'refresh-tok' })
 
-    expect(mockedAuthApi.register).toHaveBeenCalledWith(input)
-    expect(result.kind).toBe('success')
-    expect(result).not.toHaveProperty('session')
+      const result = await strategy.signUp(input as never)
+
+      expect(mockedAuthApi.register).toHaveBeenCalledWith(input)
+      expect(mockedAuthApi.login).toHaveBeenCalledWith({ email: 'a@b.c', password: 'pw' })
+      expect(result.kind).toBe('success')
+      if (result.kind !== 'success') return
+      expect(result.session?.accessToken).toBe(accessToken)
+      expect(result.session?.refreshToken).toBe('refresh-tok')
+    })
+
+    it('returns the login step when the new account needs MFA', async () => {
+      mockedAuthApi.register.mockResolvedValue(undefined)
+      mockedAuthApi.login.mockResolvedValue({ ephemeralToken: 'eph', method: 'email' } as never)
+
+      const result = await strategy.signUp(input as never)
+
+      expect(result.kind).toBe('mfa_required')
+    })
+
+    it('still succeeds, with no session, when the login after it fails', async () => {
+      mockedAuthApi.register.mockResolvedValue(undefined)
+      mockedAuthApi.login.mockRejectedValue(new Error('Network down'))
+
+      const result = await strategy.signUp(input as never)
+
+      expect(result.kind).toBe('success')
+      expect(result).not.toHaveProperty('session')
+    })
+
+    it('rejects with the DRF body when registration fails', async () => {
+      const body = { email: ['A user with that email already exists.'] }
+      mockedAuthApi.register.mockRejectedValue(drfError(body))
+
+      await expect(strategy.signUp(input as never)).rejects.toMatchObject({
+        fieldErrors: body,
+      })
+      expect(mockedAuthApi.login).not.toHaveBeenCalled()
+    })
   })
 
   it('logout ends nothing on the server', async () => {
