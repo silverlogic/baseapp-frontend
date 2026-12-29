@@ -20,13 +20,22 @@ pnpm install @baseapp-frontend/authentication
 
 ## **Strategy Configuration**
 
-The active authentication strategy is selected through:
+Two strategies are available:
+
+- `jwt` (default): SimpleJWT against the BaseApp REST endpoints (`/auth/login`, `/auth/refresh`,
+  `/register`, `/forgot-password`, `/users/change-password`), as apps built before AllAuth use
+  it. The user, profile included, is read from the access token. The MFA code step of `useLogin`
+  works with this strategy only.
+- `allauth`: django-allauth headless (`/_allauth/app/v1/...`). Google sign-in needs it.
+
+The active strategy is selected through `NEXT_PUBLIC_AUTH_STRATEGY` (web) or
+`EXPO_PUBLIC_AUTH_STRATEGY` (React Native):
 
 ```bash
 NEXT_PUBLIC_AUTH_STRATEGY=allauth
 ```
 
-Unsupported values fail fast.
+Unset or empty means `jwt`. Unsupported values fail fast.
 
 Only one authentication strategy can be active at a time.
 
