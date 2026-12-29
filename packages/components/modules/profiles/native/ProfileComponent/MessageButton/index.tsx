@@ -17,7 +17,7 @@ const MessageButton: FC<MessageButtonProps> = ({ targetId }) => {
   const { startChat, isMutationInFlight } = useStartChatWithProfile({
     onRoomReady: (roomId) => {
       router.replace('/messages') // keeps the rooms list behind the room
-      router.push(`/rooms/${roomId}`)
+      router.push(`/messages/${encodeURIComponent(roomId)}`)
     },
   })
 

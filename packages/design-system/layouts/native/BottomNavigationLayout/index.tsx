@@ -26,7 +26,8 @@ const BottomNavigationLayout: FC<BottomNavigationLayoutProps> = ({ tabs, routesW
   return (
     <Tabs options={{ backBehavior: 'history' }}>
       <TabSlot />
-      <TabList style={styles.tabList}>
+      {/* hidden, not unmounted: its triggers define the tabs */}
+      <TabList style={[styles.tabList, !isPathnameInTabs && styles.hidden]}>
         {tabs.map(({ href, label, name, Icon }) => {
           const isTabActive = pathname === href
           return (

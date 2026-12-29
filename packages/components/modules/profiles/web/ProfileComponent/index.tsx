@@ -81,7 +81,7 @@ const ProfileComponent: FC<ProfileComponentProps> = ({
           color="inherit"
           startIcon={<OutlinedEditIcon />}
           sx={{ maxWidth: smDown ? '100%' : 'fit-content' }}
-          onClick={() => router.push('/user/settings')}
+          onClick={() => router.push(`/profile/${profile?.id}/settings/edit-profile`)}
         >
           <FormattedMessage id="profiles.profile.editProfile" defaultMessage="Edit Profile" />
         </Button>

@@ -74,7 +74,7 @@ const ChatCardComponent: FC<ChatCardComponentProps> = ({ roomRef, isArchived }) 
 
   const onChatCardPress = () => {
     if (!roomId) return
-    router.push(`/rooms/${roomId}`)
+    router.push(`/messages/${encodeURIComponent(roomId)}`)
   }
 
   const onChatCardLongPress = () => {
