@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { setFormApiErrors } from '@baseapp-frontend/utils'
 
@@ -12,6 +12,8 @@ import MfaApi from '../../../services/mfa'
 import type { LoginJWTResponse, LoginMfaRequest, LoginResponse } from '../../../types/auth'
 import type { MfaRequest } from '../../../types/mfa'
 import { getActiveAuthModule } from '../../auth-strategy/factory'
+import { JWT_STRATEGY_ID } from '../../auth-strategy/jwt/constants'
+import type { JwtStrategy } from '../../auth-strategy/jwt/strategy'
 import { authResultFromTokens } from '../../auth-strategy/jwt/utils'
 import type { AuthError, AuthResult } from '../../auth-strategy/types'
 import { CODE_VALIDATION_INITIAL_VALUES, CODE_VALIDATION_SCHEMA } from '../../mfa/constants'
@@ -19,18 +21,53 @@ import { useCurrentProfile } from '../../profile'
 import { setProfileExpoStorage } from '../../profile/utils'
 import { DEFAULT_INITIAL_VALUES, DEFAULT_VALIDATION_SCHEMA } from './constants'
 import { resolveProfileFromAuthResult, writeSessionFromAuthResult } from './login-success-handler'
-import type { ApiClass, LoginParams, UseLoginOptions } from './types'
+import type { ApiClass, LoginParams, LoginReturn, UseLoginOptions } from './types'
 
 const useLogin = <TApiClass extends ApiClass>({
   loginFormOptions = {},
   mfaFormOptions = {},
   loginOptions = {},
   mfaOptions = {},
+  ApiClass: CustomApiClass,
+  accessKeyName,
+  refreshKeyName,
   enableFormApiErrors = true,
 }: UseLoginOptions<TApiClass> = {}) => {
   const [mfaEphemeralToken, setMfaEphemeralToken] = useState<string | null>(null)
   const { setCurrentProfile } = useCurrentProfile()
   const strategy = useMemo(() => getActiveAuthModule().strategy, [])
+  const { onAuthResult, ...mutationOptions } = loginOptions
+  // The result of the login in flight: the session is written from it, while `onSuccess` and
+  // `mutation.data` carry the backend's own answer, as before AllAuth.
+  const authResultRef = useRef<AuthResult | null>(null)
+  const usesCustomApiClass = Boolean(CustomApiClass) && strategy.id === JWT_STRATEGY_ID
+
+  useEffect(() => {
+    if (CustomApiClass && strategy.id !== JWT_STRATEGY_ID) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[auth] useLogin: ApiClass is used only with the jwt strategy; the ${strategy.id} strategy logs in itself.`,
+      )
+    }
+    if (accessKeyName || refreshKeyName) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[auth] useLogin: accessKeyName and refreshKeyName are ignored; the session stores its tokens under fixed names.',
+      )
+    }
+    // Configuration warnings: once per mount is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function runLogin(data: LoginParams<TApiClass>): Promise<AuthResult> {
+    if (usesCustomApiClass) {
+      return (strategy as JwtStrategy).loginWith(
+        (input: LoginParams<TApiClass>) => CustomApiClass!.login(input),
+        data,
+      )
+    }
+    return strategy.login(data)
+  }
 
   async function handleLoginSuccess(result: AuthResult) {
     await writeSessionFromAuthResult(result)
@@ -48,12 +85,16 @@ const useLogin = <TApiClass extends ApiClass>({
     ...loginFormOptions,
   })
 
-  const mutation = useMutation<AuthResult, AuthError | Error, LoginParams<TApiClass>>({
-    mutationFn: (data: LoginParams<TApiClass>) => strategy.login(data),
-    ...loginOptions,
+  const mutation = useMutation<LoginReturn<TApiClass>, AuthError | Error, LoginParams<TApiClass>>({
+    mutationFn: async (data: LoginParams<TApiClass>) => {
+      const result = await runLogin(data)
+      authResultRef.current = result
+      return (result.rawResponse ?? result) as LoginReturn<TApiClass>
+    },
+    ...mutationOptions,
     onError: (error: unknown, variables, context) => {
       const err = error as AuthError | Error
-      loginOptions?.onError?.(err, variables, context)
+      mutationOptions?.onError?.(err, variables, context)
       if (enableFormApiErrors) {
         const errorWithFieldErrors =
           err && typeof err === 'object' && 'fieldErrors' in err
@@ -62,13 +103,16 @@ const useLogin = <TApiClass extends ApiClass>({
         setFormApiErrors(form, errorWithFieldErrors)
       }
     },
-    onSuccess: async (result, variables, context) => {
-      if (result.kind === 'mfa_required') {
+    onSuccess: async (response, variables, context) => {
+      const result = authResultRef.current
+      if (result?.kind === 'mfa_required') {
         setMfaEphemeralToken(result.ephemeralToken)
-      } else if (result.kind === 'success') {
+      } else if (result?.kind === 'success') {
         await handleLoginSuccess(result)
       }
-      loginOptions?.onSuccess?.(result, variables, context)
+      if (result) await onAuthResult?.(result, variables)
+      // Called after the session is written, as before AllAuth.
+      mutationOptions?.onSuccess?.(response, variables, context)
     },
   })
 

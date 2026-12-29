@@ -10,14 +10,15 @@ import { withAuthenticationTestProviders } from '../../../tests/utils'
 import useLogin from '../index'
 
 const mockLogin = vi.fn()
+const mockLoginWith = vi.fn()
 const mockWriteSession = vi.fn().mockResolvedValue(undefined)
+const mockStrategy: { id: string; login: Mock; loginWith?: Mock } = {
+  id: 'allauth',
+  login: mockLogin,
+}
 
 vi.mock('../../../auth-strategy/factory', async () => ({
-  getActiveAuthModule: () => ({
-    strategy: {
-      login: mockLogin,
-    },
-  }),
+  getActiveAuthModule: () => ({ strategy: mockStrategy }),
 }))
 
 vi.mock('../../../../services/mfa', () => ({ default: { loginStep2: vi.fn() } }))
@@ -48,7 +49,11 @@ describe('useLogin', () => {
 
   afterEach(() => {
     mockLogin.mockReset()
+    mockLoginWith.mockReset()
     mockWriteSession.mockClear()
+    mockStrategy.id = 'allauth'
+    delete mockStrategy.loginWith
+    vi.restoreAllMocks()
   })
 
   test('should call strategy.login and run onSuccess', async () => {
@@ -174,8 +179,8 @@ describe('useLogin', () => {
             defaultValues: { email, password },
           },
           loginOptions: {
-            onSuccess: (res) => {
-              receivedResult = res as AuthResult
+            onAuthResult: (res) => {
+              receivedResult = res
             },
           },
         }),
@@ -238,5 +243,108 @@ describe('useLogin', () => {
       }),
     )
     await waitFor(() => expect(result.current.profile.currentProfile?.id).toBe('UHJvZmlsZTox'))
+  })
+
+  describe("master's contract, for apps built before AllAuth", () => {
+    const rawResponse = { access: 'access', refresh: 'refresh' }
+
+    test('onSuccess and mutation.data get the backend response; onAuthResult gets the AuthResult', async () => {
+      mockLogin.mockResolvedValueOnce({ ...successResult, rawResponse })
+      const onSuccess = vi.fn()
+      const onAuthResult = vi.fn()
+
+      const { result } = renderHook(
+        () =>
+          useLogin({
+            loginFormOptions: { defaultValues: { email, password } },
+            loginOptions: { onSuccess, onAuthResult },
+          }),
+        { wrapper: withAuthenticationTestProviders(ComponentWithProviders) },
+      )
+
+      await act(async () => {
+        await result.current.form.handleSubmit()
+      })
+
+      expect(onSuccess).toHaveBeenCalledWith(rawResponse, { email, password }, undefined)
+      expect(onAuthResult).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }), {
+        email,
+        password,
+      })
+      await waitFor(() => expect(result.current.mutation.data).toEqual(rawResponse))
+    })
+
+    test('onSuccess gets the AuthResult itself when the strategy kept no response', async () => {
+      mockLogin.mockResolvedValueOnce(successResult)
+      const onSuccess = vi.fn()
+
+      const { result } = renderHook(
+        () =>
+          useLogin({
+            loginFormOptions: { defaultValues: { email, password } },
+            loginOptions: { onSuccess },
+          }),
+        { wrapper: withAuthenticationTestProviders(ComponentWithProviders) },
+      )
+
+      await result.current.form.handleSubmit()
+
+      expect(onSuccess).toHaveBeenCalledWith(successResult, { email, password }, undefined)
+    })
+
+    test('a custom ApiClass logs in through it under the jwt strategy', async () => {
+      mockStrategy.id = 'jwt'
+      mockStrategy.loginWith = mockLoginWith
+      mockLoginWith.mockResolvedValueOnce({ ...successResult, rawResponse })
+      const ApiClass = { login: vi.fn() }
+
+      const { result } = renderHook(
+        () =>
+          useLogin({
+            loginFormOptions: { defaultValues: { email, password } },
+            ApiClass,
+          }),
+        { wrapper: withAuthenticationTestProviders(ComponentWithProviders) },
+      )
+
+      await result.current.form.handleSubmit()
+
+      expect(mockLoginWith).toHaveBeenCalledWith(expect.any(Function), { email, password })
+      await mockLoginWith.mock.calls[0]![0]({ email, password })
+      expect(ApiClass.login).toHaveBeenCalledWith({ email, password })
+      expect(mockLogin).not.toHaveBeenCalled()
+      expect(mockWriteSession).toHaveBeenCalled()
+    })
+
+    test('a custom ApiClass is ignored, with a warning, under the allauth strategy', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      mockLogin.mockResolvedValueOnce(successResult)
+      const ApiClass = { login: vi.fn() }
+
+      const { result } = renderHook(
+        () =>
+          useLogin({
+            loginFormOptions: { defaultValues: { email, password } },
+            ApiClass,
+          }),
+        { wrapper: withAuthenticationTestProviders(ComponentWithProviders) },
+      )
+
+      await result.current.form.handleSubmit()
+
+      expect(ApiClass.login).not.toHaveBeenCalled()
+      expect(mockLogin).toHaveBeenCalledWith({ email, password })
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('ApiClass'))
+    })
+
+    test('custom token key names are accepted, with a warning that they are ignored', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      renderHook(() => useLogin({ accessKeyName: 'MyAccess' }), {
+        wrapper: withAuthenticationTestProviders(ComponentWithProviders),
+      })
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('accessKeyName'))
+    })
   })
 })

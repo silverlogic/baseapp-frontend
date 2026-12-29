@@ -133,6 +133,27 @@ describe('JwtStrategy — contract', () => {
     })
   })
 
+  describe('loginWith', () => {
+    it("logs in through the given API call, as useLogin's custom ApiClass did on master", async () => {
+      const apiLogin = vi.fn().mockResolvedValue({ access: accessToken, refresh: 'refresh-tok' })
+
+      const result = await strategy.loginWith(apiLogin, { email: 'a@b.c', password: 'pw' })
+
+      expect(apiLogin).toHaveBeenCalledWith({ email: 'a@b.c', password: 'pw' })
+      expect(mockedAuthApi.login).not.toHaveBeenCalled()
+      expect(result.kind).toBe('success')
+    })
+
+    it('maps its errors like a login', async () => {
+      const body = { detail: 'No active account found with the given credentials' }
+      const apiLogin = vi.fn().mockRejectedValue(drfError(body))
+
+      await expect(
+        strategy.loginWith(apiLogin, { email: 'a', password: 'b' }),
+      ).rejects.toMatchObject({ code: 'invalid_credentials', fieldErrors: body })
+    })
+  })
+
   describe('signUp', () => {
     const input = { email: 'a@b.c', password: 'pw', firstName: 'A', lastName: 'B' }
 

@@ -5,6 +5,7 @@ import type {
   ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginRequest,
+  LoginResponse,
   RegisterRequest,
   ResetPasswordRequest,
 } from '../../../types/auth'
@@ -48,8 +49,19 @@ export class JwtStrategy extends BaseAuthStrategy {
   readonly id = JWT_STRATEGY_ID
 
   async login(input: LoginRequest): Promise<AuthResult> {
+    return this.loginWith((request) => AuthApi.login(request), input)
+  }
+
+  /**
+   * Logs in through `apiLogin` instead of the BaseApp endpoint, as `useLogin`'s `ApiClass`
+   * option did before AllAuth. The answer must have SimpleJWT's login shape.
+   */
+  async loginWith<TInput>(
+    apiLogin: (input: TInput) => Promise<LoginResponse>,
+    input: TInput,
+  ): Promise<AuthResult> {
     try {
-      const response = await AuthApi.login(input)
+      const response = await apiLogin(input)
 
       if (isLoginMfaResponse(response)) {
         return {
