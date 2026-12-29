@@ -20,6 +20,8 @@ const BottomDrawer = ({
   enableDynamicSizing,
   keyboardBehavior,
   keyboardBlurBehavior,
+  stackBehavior,
+  onDismiss,
   children,
 }: BottomDrawerProps) => {
   const theme = useTheme()
@@ -45,6 +47,8 @@ const BottomDrawer = ({
       enableDynamicSizing={enableDynamicSizing}
       keyboardBehavior={keyboardBehavior}
       keyboardBlurBehavior={keyboardBlurBehavior}
+      stackBehavior={stackBehavior}
+      onDismiss={onDismiss}
     >
       {scrollable ? (
         <BottomSheetScrollView style={styles.contentContainer}>{children}</BottomSheetScrollView>

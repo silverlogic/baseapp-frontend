@@ -1,0 +1,35 @@
+import { Meta } from '@storybook/addon-docs'
+
+<Meta title="@baseapp-frontend | components/Reports/ReportDialog" />
+
+# Component Documentation
+
+## ReportDialog
+
+- **Purpose**: The report flow for any node implementing the backend `ReportsInterface` (profiles, comments, ...): pick a report type, a sub-type when it has any, describe the problem, review, submit.
+- **Expected Behavior**: Opens as a dialog, or as a bottom drawer on small screens. The report types for the target's content type load when it opens (`allReportTypes(targetObjectId)`), "Other" listed last. Submitting runs `ReportCreateMutation`, which refreshes the target's `reportsCount` / `myReport` in the store, then shows a confirmation. A failed report shows a toast and closes the dialog.
+
+## Use Cases
+
+- **Current Usage**: The "Report" entry of a comment's actions (`CommentItem`), and the "Report profile" menu item (`ReportButtonWithDialog` in `ProfileComponent`).
+- **Potential Usage**: Reporting chat messages, pages, or any other reportable node.
+
+## Props
+
+- **targetId** (string): Relay id of the node being reported.
+- **open** (boolean): Whether the dialog is open. The content mounts only while open, so the steps start over each time.
+- **onClose** (function): Called when the dialog is dismissed or the confirmation is closed.
+
+## Related Components
+
+- `ReportButtonWithDialog`: a menu item that opens `ReportDialog`; takes `targetId`, `handleClose` (closes the surrounding menu) and an optional `label`.
+
+## Example Usage
+
+```javascript
+import { ReportDialog } from '@baseapp-frontend/components/reports/web'
+
+const [isReportOpen, setIsReportOpen] = useState(false)
+
+<ReportDialog targetId={comment.id} open={isReportOpen} onClose={() => setIsReportOpen(false)} />
+```

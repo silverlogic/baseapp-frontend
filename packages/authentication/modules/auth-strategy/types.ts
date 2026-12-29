@@ -12,8 +12,9 @@ import type { MinimalProfile } from '../../types/profile'
 import type { User } from '../../types/user'
 import { ALLAUTH_STRATEGY_ID } from './allauth/constants'
 import type { SESSION_STATUS } from './constants'
+import { JWT_STRATEGY_ID } from './jwt/constants'
 
-export type AuthStrategyId = typeof ALLAUTH_STRATEGY_ID
+export type AuthStrategyId = typeof JWT_STRATEGY_ID | typeof ALLAUTH_STRATEGY_ID
 
 export interface AuthError {
   code: string

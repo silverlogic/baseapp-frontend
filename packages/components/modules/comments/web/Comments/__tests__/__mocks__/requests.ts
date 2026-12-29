@@ -1306,3 +1306,57 @@ export const commentsWithMultiLineBodiesMockData = {
     },
   },
 }
+
+/** `ReportTypeListQuery` for a comment: the types the backend seeds for comments. */
+export const commentReportTypesMockData = {
+  data: {
+    allReportTypes: {
+      edges: [
+        {
+          node: { id: 'report-type-other', key: 'other', label: 'Other', subTypes: { edges: [] } },
+        },
+        { node: { id: 'report-type-spam', key: 'spam', label: 'Spam', subTypes: { edges: [] } } },
+        { node: { id: 'report-type-fake', key: 'fake', label: 'Fake', subTypes: { edges: [] } } },
+      ],
+    },
+  },
+}
+
+export const reportACommentMockData = {
+  data: {
+    reportCreate: {
+      report: {
+        node: {
+          id: 'report-1',
+          created: '2024-04-22T10:00:00.000000+00:00',
+        },
+      },
+      target: {
+        __typename: 'Comment',
+        __isNode: 'Comment',
+        id: 'comment-2',
+        reportsCount: { total: 1, spam: 1 },
+        myReport: { id: 'report-1' },
+      },
+      errors: null,
+    },
+  },
+}
+
+/**
+ * The default thread as the author of "This is a pinned comment." sees it: the backend
+ * answers `hasPerm(perm: "report")` with false for the user's own comments.
+ */
+export const commentsWithOwnCommentMockData = {
+  data: {
+    target: {
+      ...commentsTestMockData.data.target,
+      comments: {
+        ...commentsTestMockData.data.target.comments,
+        edges: commentsTestMockData.data.target.comments.edges.map((edge) =>
+          edge.node.id === 'comment-1' ? { node: { ...edge.node, canReport: false } } : edge,
+        ),
+      },
+    },
+  },
+}

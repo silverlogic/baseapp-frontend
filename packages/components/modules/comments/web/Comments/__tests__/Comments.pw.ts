@@ -69,6 +69,17 @@ const replaceEditorText = async (page: Page, text: string) => {
   await page.keyboard.type(text)
 }
 
+/** Selects the comment so its action buttons show, then opens the report flow. */
+const openReportDialog = async (component: Locator, text: string) => {
+  await textOf(component, text).click()
+  await reportButton(component).click()
+}
+
+const reportButton = (component: Locator) =>
+  component.getByRole('button', { name: /report comment/i })
+
+const REPORT_DESCRIPTION = 'This comment is selling something.'
+
 const openDeleteDialog = async (component: Locator, text: string) => {
   await textOf(component, text).click()
   await component
@@ -319,5 +330,89 @@ test.describe('Component: Comments', () => {
       await expect(textOf(component, 'Eleventh newest reply')).toBeAttached()
       await expect(component.getByRole('button', { name: /show more replies/i })).not.toBeAttached()
     })
+  })
+
+  test("GIVEN someone else's comment, WHEN it is reported, THEN the report is sent for that comment and confirmed", async ({
+    mount,
+    page,
+  }) => {
+    const component = await test.step('GIVEN a comment thread', async () => {
+      const mounted = await mount(`${STORY}/Default`)
+      await expect(textOf(mounted, REGULAR_COMMENT)).toBeAttached()
+
+      return mounted
+    })
+
+    const dialog = page.getByRole('dialog')
+
+    await test.step('WHEN Report is chosen, THEN the comment report types are offered, Other last', async () => {
+      await openReportDialog(component, REGULAR_COMMENT)
+      await expect(dialog).toBeVisible()
+      expect(await page.evaluate(() => window.__commentsControls.getMostRecentOperation())).toEqual(
+        {
+          name: 'ReportTypeListQuery',
+          variables: { topLevelOnly: true, targetObjectId: 'comment-2' },
+        },
+      )
+      await resolve(page, 'resolveReportTypes')
+
+      await expect(dialog.getByText('Why are you reporting this?', { exact: true })).toBeVisible()
+      await expect(dialog.getByRole('button', { name: /^(Fake|Spam|Other)$/ })).toHaveText([
+        'Fake',
+        'Spam',
+        'Other',
+      ])
+    })
+
+    await test.step('WHEN a type and a description are given, THEN the summary repeats them', async () => {
+      await dialog.getByRole('button', { name: 'Spam', exact: true }).click()
+
+      const confirm = dialog.getByRole('button', { name: 'Confirm', exact: true })
+      await expect(confirm).toBeDisabled()
+      await dialog.getByPlaceholder('I find the post to be offensive...').fill(REPORT_DESCRIPTION)
+      await confirm.click()
+
+      await expect(
+        dialog.getByText("You're about to submit a report", { exact: true }),
+      ).toBeVisible()
+      await expect(dialog.getByText('Spam', { exact: true })).toBeVisible()
+      await expect(dialog.getByText(REPORT_DESCRIPTION, { exact: true })).toBeVisible()
+    })
+
+    await test.step('WHEN the report is submitted, THEN it targets the comment and is confirmed', async () => {
+      await dialog.getByRole('button', { name: 'Submit Report', exact: true }).click()
+
+      expect(await page.evaluate(() => window.__commentsControls.getMostRecentOperation())).toEqual(
+        {
+          name: 'ReportCreateMutation',
+          variables: {
+            input: {
+              targetObjectId: 'comment-2',
+              reportTypeId: 'report-type-spam',
+              reportSubject: REPORT_DESCRIPTION,
+            },
+          },
+        },
+      )
+      await resolve(page, 'resolveReportCreate')
+
+      await expect(dialog.getByText('Thanks for reporting Spam', { exact: true })).toBeVisible()
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(dialog).not.toBeAttached()
+    })
+  })
+
+  test('GIVEN a thread with one of my own comments, WHEN each comment is selected, THEN only the other comment offers Report', async ({
+    mount,
+  }) => {
+    const component = await mount(`${STORY}/WithOwnComment`)
+    await expect(textOf(component, PINNED_COMMENT)).toBeAttached()
+
+    await textOf(component, PINNED_COMMENT).click()
+    await expect(component.getByRole('button', { name: /edit comment/i })).toBeVisible()
+    await expect(reportButton(component)).not.toBeAttached()
+
+    await textOf(component, REGULAR_COMMENT).click()
+    await expect(reportButton(component)).toBeVisible()
   })
 })

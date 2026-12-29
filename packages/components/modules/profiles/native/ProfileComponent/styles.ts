@@ -58,16 +58,4 @@ export const createStyles = (theme: Theme) =>
     biography: {
       width: '100%',
     },
-    buttonContainer: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      gap: 12,
-      width: '100%',
-    },
-    button: {
-      flex: 1,
-    },
-    buttonContent: {
-      paddingLeft: -16,
-    },
   })

@@ -12,6 +12,7 @@ import { FormattedMessage, useIntl } from 'react-intl'
 
 import { ActionsOverlay, Timestamp as DefaultTimestamp } from '../../../__shared__/web'
 import { FileUploadList } from '../../../files/web'
+import { ReportDialog } from '../../../reports/web'
 import { useCommentItem } from '../../common'
 import DefaultCommentUpdate from '../CommentUpdate'
 import DefaultCommentPinnedBadge from './CommentPinnedBadge'
@@ -70,10 +71,12 @@ const CommentItem: FC<CommentItemProps> = ({
   const intl = useIntl()
 
   const [isEditMode, setIsEditMode] = useState(false)
+  const [isReportDialogOpen, setIsReportDialogOpen] = useState(false)
 
   const defaultCommentOptions = useCommentOptions({
     comment,
     onEdit: () => setIsEditMode(true),
+    onReport: () => setIsReportDialogOpen(true),
     enableShare,
   })
 
@@ -185,6 +188,10 @@ const CommentItem: FC<CommentItemProps> = ({
           </CommentContainer>
         </ActionsOverlay>
       </CommentContainerWrapper>
+      {/* Mounted only while open: one dialog/drawer per comment row would add up in long threads. */}
+      {isReportDialogOpen && (
+        <ReportDialog targetId={comment.id} open onClose={() => setIsReportDialogOpen(false)} />
+      )}
       {isRepliesExpanded && !isLoadingReplies && (
         <CommentsReplies
           key={`replies-of-${comment.id}`}

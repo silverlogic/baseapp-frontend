@@ -20,13 +20,22 @@ pnpm install @baseapp-frontend/authentication
 
 ## **Strategy Configuration**
 
-The active authentication strategy is selected through:
+Two strategies are available:
+
+- `jwt` (default): SimpleJWT against the BaseApp REST endpoints (`/auth/login`, `/auth/refresh`,
+  `/register`, `/forgot-password`, `/users/change-password`), as apps built before AllAuth use
+  it. The user, profile included, is read from the access token. The MFA code step of `useLogin`
+  works with this strategy only.
+- `allauth`: django-allauth headless (`/_allauth/app/v1/...`). Google sign-in needs it.
+
+The active strategy is selected through `NEXT_PUBLIC_AUTH_STRATEGY` (web) or
+`EXPO_PUBLIC_AUTH_STRATEGY` (React Native):
 
 ```bash
 NEXT_PUBLIC_AUTH_STRATEGY=allauth
 ```
 
-Unsupported values fail fast.
+Unset or empty means `jwt`. Unsupported values fail fast.
 
 Only one authentication strategy can be active at a time.
 
@@ -76,6 +85,16 @@ Handles login/mfa form and execute the login. Extends all ReactQuery's useMutati
 - `loginOptions` (optional)
 
   - This object is used to provide additional configuration to the useMutation hook from react-query that handles the login request. By default, it's an empty object {}.
+  - `onSuccess` (and `mutation.data`) receive the backend's own answer, as before AllAuth: with the `jwt` strategy, the token pair, the MFA step (`{ ephemeralToken, method }`) or the expired-password redirect (`{ redirectUrl }`).
+  - `onAuthResult(result, variables)` receives the strategy-neutral result instead: `{ kind: 'success', user, profile, session }`, `{ kind: 'mfa_required', ephemeralToken, method }` or `{ kind: 'redirect_required', redirectUrl }`. It runs after the session is written and before `onSuccess`. Use it in new code; it reads the same under `jwt` and `allauth`.
+
+- `ApiClass` (optional)
+
+  - A custom login call, as before AllAuth. Used only with the `jwt` strategy, and it must answer with SimpleJWT's login shape; the `allauth` strategy ignores it and logs a warning.
+
+- `accessKeyName` / `refreshKeyName` (optional, ignored)
+
+  - Accepted for compatibility. The session stores its tokens under fixed names, so passing either logs a warning.
 
 - `mfaOptions` (optional)
   - This object provides additional configuration to the useMutation hook that handles the second step of login, which is the Multi-Factor Authentication (MFA) request. By default, it's an empty object {}.

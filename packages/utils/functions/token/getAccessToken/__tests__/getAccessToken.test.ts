@@ -24,6 +24,15 @@ const mockFetchResponse = (body = {}, ok = true, status = 200) => {
 }
 
 describe('getAccessToken', () => {
+  // These cases assert the AllAuth refresh endpoint; jwt is covered by getTokens' own tests.
+  const originalStrategy = process.env.NEXT_PUBLIC_AUTH_STRATEGY
+  beforeAll(() => {
+    process.env.NEXT_PUBLIC_AUTH_STRATEGY = 'allauth'
+  })
+  afterAll(() => {
+    process.env.NEXT_PUBLIC_AUTH_STRATEGY = originalStrategy
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
   })

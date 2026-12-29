@@ -8,14 +8,17 @@ import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.share
 import {
   commentDeleteMockData,
   commentEditMockData,
+  commentReportTypesMockData,
   commentsNextPageMockData,
   commentsTestMockData,
   commentsWithElevenRepliesMockData,
   commentsWithNextPageMockData,
+  commentsWithOwnCommentMockData,
   likeACommentMockData,
   pinACommentMockData,
   replytoCommentMockData,
   replytoCommentWithElevenRepliesMockData,
+  reportACommentMockData,
   secondPageOfRepliesCommentWithElevenRepliesMockData,
   thirdPageOfRepliesCommentWithElevenRepliesMockData,
   unlikeACommentMockData,
@@ -49,6 +52,10 @@ export interface CommentsControls {
   resolveElevenReplies: () => void
   resolveSecondPageOfReplies: () => void
   resolveThirdPageOfReplies: () => void
+  resolveReportTypes: () => void
+  resolveReportCreate: () => void
+  /** Name and variables of the most recent pending operation, for asserting what was sent. */
+  getMostRecentOperation: () => { name: string; variables: Record<string, unknown> }
 }
 
 declare global {
@@ -70,7 +77,10 @@ const routerMock = {
 
 type TestEnvironment = ReturnType<typeof createTestEnvironment>
 
-const makeControls = ({ resolveMostRecentOperation }: TestEnvironment): CommentsControls => ({
+const makeControls = ({
+  environment,
+  resolveMostRecentOperation,
+}: TestEnvironment): CommentsControls => ({
   resolveCommentCreate: () => resolveMostRecentOperation({ mockResolvers: commentCreateResolver }),
   resolveCommentReply: () => resolveMostRecentOperation({ mockResolvers: commentReplyResolver }),
   resolveLike: () => resolveMostRecentOperation({ data: likeACommentMockData }),
@@ -87,6 +97,12 @@ const makeControls = ({ resolveMostRecentOperation }: TestEnvironment): Comments
     resolveMostRecentOperation({ data: secondPageOfRepliesCommentWithElevenRepliesMockData }),
   resolveThirdPageOfReplies: () =>
     resolveMostRecentOperation({ data: thirdPageOfRepliesCommentWithElevenRepliesMockData }),
+  resolveReportTypes: () => resolveMostRecentOperation({ data: commentReportTypesMockData }),
+  resolveReportCreate: () => resolveMostRecentOperation({ data: reportACommentMockData }),
+  getMostRecentOperation: () => {
+    const { request } = environment.mock.getMostRecentOperation()
+    return { name: request.node.operation.name, variables: request.variables }
+  },
 })
 
 /** Seeds the initial `CommentsForTestingQuery` and installs the control bridge. */
@@ -124,3 +140,6 @@ export const WithNextPage = () => <Scenario data={commentsWithNextPageMockData} 
 
 /** A comment with eleven replies — drives the paginated-replies test. */
 export const WithElevenReplies = () => <Scenario data={commentsWithElevenRepliesMockData} />
+
+/** The user wrote "This is a pinned comment.", so the backend denies reporting it. */
+export const WithOwnComment = () => <Scenario data={commentsWithOwnCommentMockData} />

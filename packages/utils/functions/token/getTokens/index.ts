@@ -1,7 +1,19 @@
+import { AUTH_STRATEGY } from '../../../constants/auth'
 import { type JWTResponse } from '../../../types/jwt'
 import { resolveApiUrl } from '../../api/resolveApiUrl'
 import type { ResolveApiUrlOptions } from '../../api/resolveApiUrl/types'
+import { getAuthStrategyId } from '../../auth/getAuthStrategyId'
 import { getExpoConstant } from '../../expo'
+import { getPrototypeFetch } from '../../fetch/prototypeFetch'
+
+const ALLAUTH_REFRESH_PATH = '/_allauth/app/v1/tokens/refresh'
+const JWT_REFRESH_PATH = '/auth/refresh'
+
+// Each strategy refreshes against its own endpoint, with its own body.
+const getRefreshRequest = (refreshToken: string) =>
+  getAuthStrategyId() === AUTH_STRATEGY.allauth
+    ? { path: ALLAUTH_REFRESH_PATH, body: { refresh_token: refreshToken } }
+    : { path: JWT_REFRESH_PATH, body: { refresh: refreshToken } }
 
 export const getTokens = async (
   refreshToken?: string | null,
@@ -13,20 +25,27 @@ export const getTokens = async (
 
   const EXPO_PUBLIC_API_BASE_URL = getExpoConstant('EXPO_PUBLIC_API_BASE_URL')
 
-  const { url: apiBaseUrl, headers: forwardedHeaders } = await resolveApiUrl(
-    process.env.NEXT_PUBLIC_API_BASE_URL ?? EXPO_PUBLIC_API_BASE_URL,
-    options,
-  )
+  // A registered prototype handler answers locally, so there is no API address to resolve.
+  const prototypeFetch = getPrototypeFetch()
+  const { url: apiBaseUrl, headers: forwardedHeaders } = prototypeFetch
+    ? { url: '', headers: {} }
+    : await resolveApiUrl(process.env.NEXT_PUBLIC_API_BASE_URL ?? EXPO_PUBLIC_API_BASE_URL, options)
 
-  const response = await fetch(`${apiBaseUrl}/_allauth/app/v1/tokens/refresh`, {
+  const refreshRequest = getRefreshRequest(refreshToken)
+  const init: RequestInit = {
     method: 'POST',
-    body: JSON.stringify({ refresh_token: refreshToken }),
+    body: JSON.stringify(refreshRequest.body),
     cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...forwardedHeaders,
     },
-  })
+  }
+  const response = prototypeFetch
+    ? await prototypeFetch(refreshRequest.path, init, {
+        baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? EXPO_PUBLIC_API_BASE_URL,
+      })
+    : await fetch(`${apiBaseUrl}${refreshRequest.path}`, init)
 
   if (response instanceof Response && !response.ok) {
     throw new Error('Failed to get access token.')
