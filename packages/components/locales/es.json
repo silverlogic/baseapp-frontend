@@ -311,6 +311,7 @@
   "payments.confirmation.descriptionWithEmail": "¡Gracias por tu suscripción! Accede a los detalles del plan haciendo clic en el botón de abajo o en el correo electrónico que acabamos de enviar a <b>{email}</b>.",
   "payments.confirmation.orderNumber": "Número de pedido:",
   "payments.confirmation.planDetails": "Detalles del plan",
+  "payments.confirmation.thanks": "¡Gracias por tu suscripción!",
   "payments.confirmation.title": "Suscripción exitosa",
   "payments.errors.tryAgain": "Inténtalo de nuevo.",
   "payments.freePlan.description": "Disfruta del acceso esencial a la plataforma sin costo. Ideal para explorar las funciones básicas y comenzar.",

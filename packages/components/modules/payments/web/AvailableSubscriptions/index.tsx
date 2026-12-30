@@ -13,9 +13,7 @@ import useStripeHook from '../hooks/useStripeHook'
 import SubscriptionCard from './SubscriptionCard'
 import { AvailableSubscriptionsProps } from './types'
 
-const AvailableSubscriptions: FC<AvailableSubscriptionsProps> = ({
-  manageSubscriptionUrl = '/user/settings?tab=subscription',
-}) => {
+const AvailableSubscriptions: FC<AvailableSubscriptionsProps> = ({ manageSubscriptionUrl }) => {
   const [selectedTerm, setSelectedTerm] = useState<'monthly' | 'yearly'>('monthly')
 
   const { useListProducts, useGetCustomer } = useStripeHook()

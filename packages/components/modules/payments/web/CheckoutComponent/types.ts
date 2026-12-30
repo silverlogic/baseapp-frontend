@@ -5,7 +5,7 @@ import { ConfirmationSubscriptionModalProps } from './ConfirmationSubscriptionMo
 export interface CheckoutComponentProps {
   entityId: string
   productId: string
-  /** Defined by the host app's routing; the default is kept only for backwards compatibility. */
+  /** Defined by the host app's routing. Without it the confirmation has no link to the plan. */
   planDetailsUrl?: string
   ConfirmationSubscriptionModal?: FC<ConfirmationSubscriptionModalProps>
   ConfirmationSubscriptionModalProps?: ConfirmationSubscriptionModalProps
@@ -16,7 +16,7 @@ export interface CheckoutComponentWithElementProps {
   entityId: string
   productId: string
   stripePublishableKey: string
-  /** Defined by the host app's routing; the default is kept only for backwards compatibility. */
+  /** Defined by the host app's routing. Without it the confirmation has no link to the plan. */
   planDetailsUrl?: string
   ConfirmationSubscriptionModal?: FC<ConfirmationSubscriptionModalProps>
   ConfirmationSubscriptionModalProps?: ConfirmationSubscriptionModalProps
