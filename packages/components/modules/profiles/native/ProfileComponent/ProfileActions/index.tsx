@@ -79,7 +79,9 @@ const ProfileActions: FC<ProfileActionsProps> = ({
           icon={EditIcon}
           style={styles.grow}
           contentStyle={styles.buttonContent}
-          onPress={() => router.push('/profile-settings')}
+          onPress={() =>
+            router.push(`/profile/${encodeURIComponent(profileId)}/settings/edit-profile`)
+          }
           testID={PROFILE_TEST_IDS.editButton}
         >
           <FormattedMessage {...PROFILE_ACTION_MESSAGES.editProfile} />
