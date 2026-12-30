@@ -23,6 +23,30 @@ const ConfirmationSubscriptionModal: FC<ConfirmationSubscriptionModalProps> = ({
   const user = getUser()
   const maskedEmail = user?.email ? maskEmail(user.email) : ''
 
+  const renderDescription = () => {
+    if (!planDetailsHref) {
+      return (
+        <FormattedMessage
+          id="payments.confirmation.thanks"
+          defaultMessage="Thank you for your subscription!"
+        />
+      )
+    }
+
+    return user?.email ? (
+      <FormattedMessage
+        id="payments.confirmation.descriptionWithEmail"
+        defaultMessage="Thank you for your subscription! Access the plan details by clicking on the button below or in the email we just sent to <b>{email}</b>."
+        values={{ email: maskedEmail, b: renderEmphasis }}
+      />
+    ) : (
+      <FormattedMessage
+        id="payments.confirmation.description"
+        defaultMessage="Thank you for your subscription! Access the plan details by clicking on the button below"
+      />
+    )
+  }
+
   return (
     <ConfirmDialog
       hideCancelButton
@@ -34,20 +58,7 @@ const ConfirmationSubscriptionModal: FC<ConfirmationSubscriptionModalProps> = ({
       content={
         <>
           <Box>
-            <Typography variant="body2">
-              {user?.email ? (
-                <FormattedMessage
-                  id="payments.confirmation.descriptionWithEmail"
-                  defaultMessage="Thank you for your subscription! Access the plan details by clicking on the button below or in the email we just sent to <b>{email}</b>."
-                  values={{ email: maskedEmail, b: renderEmphasis }}
-                />
-              ) : (
-                <FormattedMessage
-                  id="payments.confirmation.description"
-                  defaultMessage="Thank you for your subscription! Access the plan details by clicking on the button below"
-                />
-              )}
-            </Typography>
+            <Typography variant="body2">{renderDescription()}</Typography>
           </Box>
           {orderNumber && (
             <Box
@@ -74,8 +85,7 @@ const ConfirmationSubscriptionModal: FC<ConfirmationSubscriptionModalProps> = ({
         <Button
           variant="outlined"
           color="inherit"
-          component={Link}
-          href={planDetailsHref}
+          {...(planDetailsHref && { component: Link, href: planDetailsHref })}
           // Still closes: the dialog stays mounted behind a client-side transition.
           onClick={onClose}
           sx={{
@@ -85,7 +95,14 @@ const ConfirmationSubscriptionModal: FC<ConfirmationSubscriptionModalProps> = ({
             width: 'auto',
           }}
         >
-          <FormattedMessage id="payments.confirmation.planDetails" defaultMessage="Plan Details" />
+          {planDetailsHref ? (
+            <FormattedMessage
+              id="payments.confirmation.planDetails"
+              defaultMessage="Plan Details"
+            />
+          ) : (
+            <FormattedMessage id="common.close" defaultMessage="Close" />
+          )}
         </Button>
       }
       onClose={onClose}

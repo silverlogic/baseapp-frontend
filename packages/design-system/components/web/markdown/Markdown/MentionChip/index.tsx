@@ -17,7 +17,7 @@ const MentionChip: FC<MentionChipProps> = ({ urlPath, children }) => {
   return (
     <StyledMentionLink
       component={NextLink}
-      href={`/profile/${removeLeadingSlash(urlPath)}`}
+      href={`/${removeLeadingSlash(urlPath)}`}
       underline="hover"
     >
       {children}

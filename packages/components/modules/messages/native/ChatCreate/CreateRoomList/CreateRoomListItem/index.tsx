@@ -21,7 +21,7 @@ const ChatRoomListItem = ({ profile: profileRef }: { profile: ProfileItemFragmen
   const { startChat } = useStartChatWithProfile({
     onRoomReady: (roomId) => {
       router.replace('/messages') // ensures RoomsList is behind
-      router.push(`/rooms/${roomId}`)
+      router.push(`/messages/${encodeURIComponent(roomId)}`)
     },
   })
 

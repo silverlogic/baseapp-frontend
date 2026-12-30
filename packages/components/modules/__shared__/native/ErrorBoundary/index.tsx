@@ -3,9 +3,8 @@ import { Component } from 'react'
 import { ErrorBoundaryProps, ErrorBoundaryState } from './types'
 
 /**
- * The report types are read with a suspending query, which throws while rendering when the
- * request fails. This keeps that failure inside the drawer, showing `fallback` instead of
- * letting the error take the whole screen down.
+ * A suspending query throws while rendering when its request fails. This keeps that failure to a
+ * part of the screen, showing `fallback` there instead of letting the error take the whole app down.
  */
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {

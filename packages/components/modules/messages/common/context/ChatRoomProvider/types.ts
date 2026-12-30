@@ -20,3 +20,10 @@ type ChatRoomFunctions = {
 }
 
 export type UseChatRoom = ChatRoomState & ChatRoomFunctions
+
+export interface ChatRoomProviderProps {
+  /** Room to select. The provider selects the new room every time this changes. */
+  roomId?: string
+  /** Called when `setChatRoom` or `resetChatRoom` changes the room, not when `roomId` does. */
+  onRoomChange?: (roomId?: string) => void
+}

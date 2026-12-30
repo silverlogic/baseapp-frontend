@@ -8,6 +8,7 @@ import { type Href, useRouter } from 'expo-router'
 import { FormattedMessage } from 'react-intl'
 import { Pressable } from 'react-native'
 
+import { getProfilePath } from '../../../__shared__/common'
 import { Timestamp as DefaultTimestamp } from '../../../__shared__/native'
 import { AttachedFilesList } from '../../../files/native'
 import { DEFAULT_MAX_THREAD_DEPTH, useCommentItem } from '../../common'
@@ -49,12 +50,10 @@ const CommentItem: FC<CommentItemProps> = ({
 
   const styles = createStyles()
 
-  // Navigate only to a registered urlPath: the id fallback (`/profile/<id>`) is a web route
-  // with no native equivalent — the [...path] catch-all would land on "Not Found".
-  const profileUrlPath = comment?.profile?.urlPath?.path
   const goToProfile = () => {
-    if (!hasUser || !profileUrlPath) return
-    router.push(profileUrlPath as Href)
+    const profilePath = getProfilePath(comment?.profile?.urlPath?.path, comment?.profile?.id)
+    if (!hasUser || !profilePath) return
+    router.push(profilePath as Href)
   }
 
   const openActions = () => openCommentActions(comment)

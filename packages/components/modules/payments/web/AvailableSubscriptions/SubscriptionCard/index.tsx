@@ -58,14 +58,15 @@ const SubscriptionCard = ({
           </Typography>
         </Box>
         <Typography variant="body2">{sub.description}</Typography>
-        {isActive ? (
+        {isActive && manageHref && (
           <Button variant="soft" color="inherit" component={Link} href={manageHref}>
             <FormattedMessage
               id="payments.plans.manageSubscription"
               defaultMessage="Manage Subscription"
             />
           </Button>
-        ) : (
+        )}
+        {!isActive && (
           <Button variant="contained" color="inherit" component={Link} href={subscribeHref}>
             <FormattedMessage id="payments.plans.subscribe" defaultMessage="Subscribe" />
           </Button>

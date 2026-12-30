@@ -13,6 +13,9 @@ export const createStyles = (theme: Theme) =>
       alignItems: 'center',
       justifyContent: 'space-evenly',
     },
+    hidden: {
+      display: 'none',
+    },
     tab: {
       alignItems: 'center',
       gap: 4,

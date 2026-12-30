@@ -31,7 +31,7 @@ const CheckoutComponent: FC<CheckoutComponentProps> = ({
   ConfirmationSubscriptionModal = DefaultConfirmationSubscriptionModal,
   ConfirmationSubscriptionModalProps,
   onSuccess,
-  planDetailsUrl = '/user/settings?tab=subscription',
+  planDetailsUrl,
 }) => {
   const [isAddCardModalOpen, setIsAddCardModalOpen] = useState(false)
   const [orderNumber, setOrderNumber] = useState<string | null>(null)

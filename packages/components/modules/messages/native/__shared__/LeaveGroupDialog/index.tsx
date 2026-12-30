@@ -39,7 +39,8 @@ export const LeaveGroupDialog: FC<LeaveGroupDialogProps> = ({
   const handleLeaveGroupSuccess = () => {
     onClose()
     if (profileId === removingParticipantId) {
-      router.replace('/messages')
+      // pops the room and its details, so Back does not return to them
+      router.dismissTo('/messages')
     }
   }
 
