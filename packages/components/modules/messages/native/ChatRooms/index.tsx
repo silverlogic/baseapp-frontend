@@ -28,8 +28,9 @@ import { CHAT_TAB_VALUES } from '../RoomsList/RoomsListComponent/constants'
 import { ChatTabValues } from '../RoomsList/RoomsListComponent/types'
 import { useRoomListSubscription } from '../graphql/subscriptions/useRoomListSubscription'
 import { createStyles } from './styles'
+import { ChatRoomsProps } from './types'
 
-const ChatRooms: FC = () => {
+const ChatRooms: FC<ChatRoomsProps> = ({ fetchKey }) => {
   const theme = useTheme()
   const styles = createStyles(theme)
   const intl = useIntl()
@@ -43,7 +44,7 @@ const ChatRooms: FC = () => {
   const chatRoomQueryData = useLazyLoadQuery<ChatRoomsQueryType>(
     ChatRoomsQuery,
     { profileId: currentProfile?.id || '' },
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey },
   )
   const { data, refetch } = useRoomsList(chatRoomQueryData?.profile as RoomsListFragment$key)
 
@@ -154,7 +155,7 @@ const ChatRooms: FC = () => {
   )
 }
 
-const SuspendedChatRooms = () => (
+const SuspendedChatRooms: FC<ChatRoomsProps> = (props) => (
   <Suspense
     fallback={
       <View style={{ flex: 1 }}>
@@ -162,7 +163,7 @@ const SuspendedChatRooms = () => (
       </View>
     }
   >
-    <ChatRooms />
+    <ChatRooms {...props} />
   </Suspense>
 )
 

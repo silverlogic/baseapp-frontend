@@ -25,7 +25,7 @@ import ChatRoomOptions from '../ChatRoomOptions'
 import MessagesList from '../MessagesList'
 import { ChatRoomPageComponentProps } from './type'
 
-const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
+const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId, fetchKey = roomId }) => {
   const router = useRouter()
   const [visible, setVisible] = useState(false)
   const [openConfirmLeaveGroupDialog, setOpenConfirmLeaveGroupDialog] = useState(false)
@@ -39,7 +39,7 @@ const ChatRoomPageComponent: FC<ChatRoomPageComponentProps> = ({ roomId }) => {
     { roomId },
     {
       fetchPolicy: 'store-and-network',
-      fetchKey: roomId,
+      fetchKey,
     },
   )
 

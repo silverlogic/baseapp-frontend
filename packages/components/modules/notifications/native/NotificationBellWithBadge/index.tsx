@@ -1,6 +1,6 @@
 'use client'
 
-import { FC, Suspense } from 'react'
+import { FC, Suspense, useState } from 'react'
 
 import { Badge } from '@baseapp-frontend/design-system/components/native/badges'
 import { BellIcon } from '@baseapp-frontend/design-system/components/native/icons'
@@ -10,18 +10,20 @@ import { useFragment, useLazyLoadQuery } from 'react-relay'
 
 import { NotificationUserMenuFragment$key } from '../../../../__generated__/NotificationUserMenuFragment.graphql'
 import { NotificationsPopoverQuery as NotificationsPopoverQueryType } from '../../../../__generated__/NotificationsPopoverQuery.graphql'
+import ErrorBoundary from '../../../__shared__/native/ErrorBoundary'
 import {
   NotificationUserMenuFragment,
   NotificationsPopoverQuery,
   useNotificationsSubscription,
 } from '../../common'
-import { NotificationBellWithBadgeProps } from './types'
+import FailedBell from './FailedBell'
+import { BellWithBadgeProps, NotificationBellWithBadgeProps } from './types'
 
-const NotificationBellWithBadge: FC<NotificationBellWithBadgeProps> = ({ isActive = false }) => {
+const NotificationBellWithBadge: FC<BellWithBadgeProps> = ({ isActive = false, fetchKey }) => {
   const { me } = useLazyLoadQuery<NotificationsPopoverQueryType>(
     NotificationsPopoverQuery,
     {},
-    { fetchPolicy: 'store-and-network' },
+    { fetchPolicy: 'store-and-network', fetchKey },
   )
 
   const user = useFragment<NotificationUserMenuFragment$key>(NotificationUserMenuFragment, me)
@@ -38,14 +40,22 @@ const NotificationBellWithBadge: FC<NotificationBellWithBadgeProps> = ({ isActiv
   )
 }
 
-const SuspendedNotificationBellWithBadge = (props: NotificationBellWithBadgeProps) => {
+/** The bell sits in the tab bar, so a failed request must not take the tabs down with it. */
+const GuardedNotificationBellWithBadge: FC<NotificationBellWithBadgeProps> = (props) => {
   const { isActive } = props
+  // Relay keeps a failed request for a while, so trying again needs a new key
+  const [fetchKey, setFetchKey] = useState(() => Date.now())
 
   return (
-    <Suspense fallback={<BellIcon width="24" height="24" isActive={isActive} />}>
-      <NotificationBellWithBadge {...props} />
-    </Suspense>
+    <ErrorBoundary
+      key={fetchKey}
+      fallback={<FailedBell isActive={isActive} onRetry={() => setFetchKey(Date.now())} />}
+    >
+      <Suspense fallback={<BellIcon width="24" height="24" isActive={isActive} />}>
+        <NotificationBellWithBadge {...props} fetchKey={fetchKey} />
+      </Suspense>
+    </ErrorBoundary>
   )
 }
 
-export default SuspendedNotificationBellWithBadge
+export default GuardedNotificationBellWithBadge
